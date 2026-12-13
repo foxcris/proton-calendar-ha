@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Proton Calendar Add-on verbinden",
+        "description": "URL und API-Token des proton-calendar-Add-ons (läuft auf diesem HA-Host).",
+        "data": {
+          "addon_url": "Add-on URL (z. B. http://127.0.0.1:8099)",
+          "api_token": "API-Token aus den Add-on-Optionen"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Add-on nicht erreichbar — läuft das Add-on?",
+      "invalid_auth": "API-Token ungültig",
+      "addon_not_ready": "Add-on meldet sich nicht eingeloggt bei Proton — Optionen prüfen"
+    }
+  }
+}

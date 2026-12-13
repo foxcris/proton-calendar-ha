@@ -1,0 +1,35 @@
+name: "Proton Calendar"
+description: "Bidirektionaler Sync zwischen Proton Calendar und Home Assistant — alle Proton-Kalender als HA-Kalender-Entities (anzeige- und editierbar via Calendar Card Pro). E2E-verschlüsselt, Credentials bleiben lokal im Add-on."
+version: "0.1.0"
+slug: "proton_calendar"
+url: "https://github.com/foxcris/proton-calendar-ha"
+arch:
+  - aarch64
+  - amd64
+host_network: true
+startup: application
+boot: auto
+init: false
+# Least Privilege: der Service braucht weder HA- noch Supervisor-API —
+# die Custom-Integration spricht ihn über das lokale REST-API an.
+homeassistant_api: false
+hassio_api: false
+ingress: false
+ports:
+  "8099/tcp": 8099
+options:
+  proton_username: ""
+  proton_password: ""
+  totp_seed: ""
+  mailbox_password: ""
+  api_token: ""
+  sync_interval_seconds: 3600
+  listen_port: 8099
+schema:
+  proton_username: str
+  proton_password: password
+  totp_seed: str
+  mailbox_password: password
+  api_token: password
+  sync_interval_seconds: int
+  listen_port: port

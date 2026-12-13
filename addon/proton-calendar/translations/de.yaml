@@ -1,0 +1,22 @@
+configuration:
+  proton_username:
+    name: "Proton-Benutzername"
+    description: "E-Mail-Adresse des Proton-Kontos (Test- oder Produktivkonto)."
+  proton_password:
+    name: "Proton-Passwort"
+    description: "Login-Passwort des Proton-Kontos. Wird nur lokal im Add-on verwendet (SRP-Login), nie übertragen außer an account.proton.me."
+  totp_seed:
+    name: "TOTP-Seed (Base32)"
+    description: "Seed des 2FA-TOTP (Authenticator), falls das Konto 2FA aktiviert hat. Leer lassen, wenn kein 2FA aktiv ist."
+  mailbox_password:
+    name: "Mailbox-Passwort (E2E)"
+    description: "Passphrase der E2E-Schlüssel (Mailbox-Passwort). Nur nötig bei Zwei-Passwort-Konten; sonst aus dem Login-Passwort + KeySalt abgeleitet."
+  api_token:
+    name: "API-Token"
+    description: "Bearer-Token für das lokale REST-API (HA-Integration). Mindestens 16 Zeichen, zufällig wählen."
+  sync_interval_seconds:
+    name: "Sync-Intervall (Sekunden)"
+    description: "Wie oft mit Proton synchronisiert wird. Default 3600 (1 h) — wie die Android-App."
+  listen_port:
+    name: "API-Port"
+    description: "Port des lokalen REST-API auf dem HA-Host (host network). Default 8099."
