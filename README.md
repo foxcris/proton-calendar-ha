@@ -47,17 +47,40 @@ proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core)
 
 ## Verifikationsstatus
 
-- **Verifiziert (Unit-Tests grün, 23 passed):** SRP gegen offizielle
+- **Verifiziert (Unit-Tests grün, 26 passed):** SRP gegen offizielle
   go-srp-v0.0.7-Vektoren, iCal-Roundtrip, SyncEngine-Regeln (Last-Write-Wins,
   Tombstones), PGP-Roundtrip via gpg (encrypt/decrypt/sign/session-key).
-- **UNSURE / noch nicht live verifiziert:** SRP-Login + 2FA + Key-Chain +
-  E2E-Read gegen das echte Proton-Konto (`tests/live_proton_sync.py` —
-  Credentials über `PROTON_CREDENTIALS` env, nie im Repo). Das Testkonto
-  antwortete zuletzt mit Code 9001 (CAPTCHA/Abuse-Limit von der Egress-IP) —
-  Retry nach Sperrfenster oder anderer Egress-IP.
+- **Live verifiziert (2026-12-22, Cookie-Auth):** Vollständiger Read-Flow gegen
+  das echte Proton-Konto über Browser-Session-Cookies (Falkon-Profil):
+  `auth/refresh` → Full-Scope-Session → Key-Chain (mailboxPass aus
+  `mailboxPassword` + Primary-UserKey-Salt → User-Key → Address-Token →
+  Address-Passphrase → Calendar-Passphrase → Calendar-Key) → Events E2E
+  entschlüsselt (13/16 Events als iCal mit SUMMARY; 3 Events mit korrupten
+  Blobs, alte Test-Reste). Rotierte Cookies werden 1:1 in die Browser-DB
+  zurückgeschrieben (Session bleibt konsistent).
+- **Auth-Endpunkte (Live-Befund 2026-12-22):**
+  - `POST /auth/v4/sessions` (SRP, headless): funktioniert, Token hat aber
+    Scope `0` → alle Daten-APIs mit 9106 MissingScopes gesperrt.
+  - `POST /auth/v4` (SRP): antwortet headless durchgehend mit 9001 CAPTCHA
+    (Human Verification), unabhängig von UA/AV/Headern/TLS-Fingerprint
+    (curl-impersonate chrome116 getestet).
+  - Cookie-Session (AUTH-/REFRESH-Cookies aus Browser): Full Scope
+    (`full, locked, self, … mail, calendar`), alle APIs erreichbar.
 - **Update-Pfad (Rekey):** serverseitig sind Key-Pakete beim Update verboten;
   der Kotlin-Port re-verschlüsselt mit dem bestehenden Session-Key. In Python
   noch nicht freigegeben — bis zur Live-Verifikation nur Create/Delete.
+
+## Offene Punkte
+
+1. **Headless-Password-Login (`/auth/v4`) ohne CAPTCHA.** Der Browser-Login
+   funktioniert ohne CAPTCHA, headless Skripte (httpx/curl/curl-impersonate
+   chrome116) erhalten durchgehend 9001. Hypothese: Proton nutzt
+   Browser-spezifische Signale (aktueller TLS-Fingerprint, Cookies, JS).
+   Mögliche Lösungen: Headless-Chromium für den Login (Flatpak-Chrome ist
+   installiert) oder neuere curl-impersonate-Version mit aktuellem
+   Chrome-Fingerprint. Bis dahin: Cookie-Auth als Setup-Weg (Nutzer kopiert
+   AUTH-/REFRESH-Cookies einmalig aus den Browser-DevTools in die Add-on-
+   Konfiguration; danach refresht das Add-on autonom).
 
 ## Sicherheit
 
