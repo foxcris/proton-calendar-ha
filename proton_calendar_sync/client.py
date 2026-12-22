@@ -37,6 +37,7 @@ CAL_BASE = "https://calendar.proton.me/api"
 # /auth/v4 antwortet Nicht-Browser-Clients nur noch mit 9001 (CAPTCHA).
 AV_CHAIN = ["web-account@5.7.0", "web-account@5.0.444.1", "web-calendar@5.0.146.5", "web-calendar@5.0.444.1", "other"]
 AV_AUTH = "web-account@5.7.0"
+AV_CALENDAR = "web-calendar@5.0.146.5"
 
 # User-Agent: Browser-UA der Web-App (die App-Sektion web-account erwartet den
 # Browser-Fingerprint; die Android-App-UA mit web-calendar-Sektion führt zu
@@ -310,6 +311,19 @@ class ProtonCalendarClient:
     # --- HTTP ---
 
     def _request(self, method: str, path: str, body: dict | None = None, allow_retry: bool = True) -> dict:
+        # Cookie-Auth: Wenn _cookie_session gesetzt, diese verwenden
+        if hasattr(self, "_cookie_session") and self._cookie_session:
+            headers = self._cookie_session._headers(AV_CALENDAR)
+            resp = self._http.request(
+                method, f"{CAL_BASE}/{path}", json=body, headers=headers
+            )
+            if 200 <= resp.status_code < 300:
+                return resp.json()
+            raise ProtonApiException(
+                f"{method} {path} -> HTTP {resp.status_code}: {resp.text[:150]}",
+                resp.status_code,
+            )
+        # Bearer-Token-Auth (bestehender Pfad)
         last = None
         for av in AV_CHAIN:
             headers = {

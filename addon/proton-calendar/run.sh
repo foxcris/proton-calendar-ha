@@ -15,6 +15,7 @@ mapping = {
     "PROTON_PASSWORD": "proton_password",
     "TOTP_SEED": "totp_seed",
     "MAILBOX_PASSWORD": "mailbox_password",
+    "PROTON_COOKIES": "proton_cookies",
     "API_TOKEN": "api_token",
     "SYNC_INTERVAL_SECONDS": "sync_interval_seconds",
     "LISTEN_PORT": "listen_port",
@@ -24,9 +25,13 @@ for env_key, opt_key in mapping.items():
     if val is not None and str(val) != "":
         os.environ[env_key] = str(val)
 
-missing = [k for k in ("PROTON_USERNAME", "PROTON_PASSWORD", "API_TOKEN") if not os.environ.get(k)]
-if missing:
-    print(f"FATAL: Optionen fehlen: {missing} — Add-on-Optionen konfigurieren!", file=sys.stderr)
+has_cookies = bool(os.environ.get("PROTON_COOKIES"))
+has_credentials = bool(os.environ.get("PROTON_USERNAME")) and bool(os.environ.get("PROTON_PASSWORD"))
+if not has_cookies and not has_credentials:
+    print("FATAL: Entweder PROTON_COOKIES oder PROTON_USERNAME+PROTON_PASSWORD müssen gesetzt sein!", file=sys.stderr)
+    sys.exit(1)
+if not os.environ.get("API_TOKEN"):
+    print("FATAL: API_TOKEN fehlt!", file=sys.stderr)
     sys.exit(1)
 
 print(f"[run.sh] starting proton-calendar service on port {os.environ.get('LISTEN_PORT', '8099')}, "

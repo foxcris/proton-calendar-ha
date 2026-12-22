@@ -11,6 +11,9 @@ configuration:
   mailbox_password:
     name: "Mailbox password (E2E)"
     description: "Passphrase of the E2E keys (mailbox password). Only needed for two-password accounts; otherwise derived from login password + KeySalt."
+  proton_cookies:
+    name: "Proton Cookies (JSON)"
+    description: "Cookies from browser DevTools (Application → Cookies) as JSON: {\"AUTH-…\": \"…\", \"REFRESH-…\": \"…\"}. Set once — the add-on refreshes autonomously. Alternative to username/password."
   api_token:
     name: "API token"
     description: "Bearer token for the local REST API (HA integration). At least 16 characters, pick randomly."

@@ -22,6 +22,7 @@ options:
   proton_password: ""
   totp_seed: ""
   mailbox_password: ""
+  proton_cookies: ""
   api_token: ""
   sync_interval_seconds: 3600
   listen_port: 8099
@@ -30,6 +31,7 @@ schema:
   proton_password: password
   totp_seed: str
   mailbox_password: password
+  proton_cookies: password
   api_token: password
   sync_interval_seconds: int
   listen_port: port
