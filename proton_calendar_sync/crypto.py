@@ -110,9 +110,20 @@ class GpgKeyring:
 
     # --- public operations ---
 
-    def decrypt_packets(self, packets: bytes) -> bytes:
-        """Entschlüsselt rohe PGP-Pakete (PKESK ‖ SEIPD) — Port von decryptBinary."""
-        r = self._run(["--decrypt"], packets)
+    def decrypt_packets(self, packets: bytes, ignore_mdc: bool = False) -> bytes:
+        """Decrypts raw PGP packets (PKESK ‖ SEIPD) — port of decryptBinary.
+
+        Args:
+            packets: Raw PGP packet (PKESK ‖ SEIPD)
+            ignore_mdc: If True, pass `--ignore-mdc-error` to gpg.
+                        Needed for events created by third parties (e.g. the
+                        Kotlin Proton-Calendar-Local-Sync), whose MDC trailer
+                        deviates from the standard.
+        """
+        args = ["--decrypt"]
+        if ignore_mdc:
+            args.append("--ignore-mdc-error")
+        r = self._run(args, packets)
         if r.returncode != 0:
             raise CryptoError(f"gpg --decrypt failed: {r.stderr.decode(errors='replace')[:300]}")
         return r.stdout
@@ -221,3 +232,21 @@ def split_key_and_data_packets(message: bytes) -> tuple[bytes, bytes]:
     if second_tag != 18:
         raise CryptoError(f"an der Paketgrenze liegt kein SEIPD (Tag 18), sondern Tag {second_tag}")
     return message[:split], message[split:]
+
+
+def seipd_total(data: bytes) -> int:
+    """Total length of the SEIPD packet at the start of data (new format).
+
+    Proton events can contain blob data that extends beyond the actual
+    SEIPD packet (e.g. through Base64 concatenation of KeyPacket + Data).
+    This function determines the exact packet boundary so gpg can parse
+    the packet correctly.
+    """
+    if not data or data[0] != 0xD2:
+        return len(data)
+    lb = data[1]
+    if lb < 192:
+        return 2 + lb
+    if lb < 224:
+        return 3 + (((lb - 192) << 8) + data[2] + 192)
+    return 6 + int.from_bytes(data[2:6], "big")

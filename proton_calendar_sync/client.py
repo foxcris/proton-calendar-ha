@@ -31,7 +31,23 @@ CAL_BASE = "https://calendar.proton.me/api"
 
 # App-Sektionen: mit "other" wird frisches Login mit Abuse-Limit (2028)
 # abgelehnt — registrierte Sektionen zuerst probieren (Kotlin: avChain).
-AV_CHAIN = ["android-calendar@2.34.1", "web-calendar@5.0.444.1", "other"]
+# AKTUELL (verifiziert live, Dez 2026): Auth läuft über POST /auth/v4/sessions
+# mit Sektion "web-account@<aktuelle account-Version>" (aus
+# https://account.proton.me/assets/version.json). Der alte Endpunkt
+# /auth/v4 antwortet Nicht-Browser-Clients nur noch mit 9001 (CAPTCHA).
+AV_CHAIN = ["web-account@5.7.0", "web-account@5.0.444.1", "web-calendar@5.0.146.5", "web-calendar@5.0.444.1", "other"]
+AV_AUTH = "web-account@5.7.0"
+
+# User-Agent: Browser-UA der Web-App (die App-Sektion web-account erwartet den
+# Browser-Fingerprint; die Android-App-UA mit web-calendar-Sektion führt zu
+# 9001). UNSURE: exakter Chrome-Build — wird bei Bedarf angepasst.
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+PM_LOCALE = "de"
+ACCEPT = "application/vnd.protonmail.v1+json"
+CONTENT_TYPE = "application/json;charset=utf-8"
 
 
 class ProtonApiException(Exception):
@@ -70,10 +86,11 @@ class ProtonAuthClient:
 
     def _headers(self, access_token: str | None, appversion: str, uid: str | None = None) -> dict:
         h = {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "User-Agent": "ProtonCalendar/2.34.1 (Android 15; vibe)",
+            "Content-Type": CONTENT_TYPE,
+            "Accept": ACCEPT,
+            "User-Agent": USER_AGENT,
             "x-pm-appversion": appversion,
+            "x-pm-locale": PM_LOCALE,
         }
         if access_token:
             h["Authorization"] = f"Bearer {access_token}"
@@ -145,7 +162,7 @@ class ProtonAuthClient:
             "ClientAppVersion": "AndroidCalendarLocalSync 0.1.0",
             "ClientPlatform": "android",
         }
-        resp = self._post("/auth/v4", body, appversion="web-calendar@5.0.444.1")
+        resp = self._post("/auth/v4/sessions", body, appversion=AV_AUTH)
         two_fa = resp.get("2FA") or {}
         status, result, message = auth_logic.classify_auth_response(
             api_code=resp.get("Code", -1),
@@ -296,10 +313,11 @@ class ProtonCalendarClient:
         last = None
         for av in AV_CHAIN:
             headers = {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "User-Agent": "ProtonCalendar/2.34.1 (Android 15; vibe)",
+                "Content-Type": CONTENT_TYPE,
+                "Accept": ACCEPT,
+                "User-Agent": USER_AGENT,
                 "x-pm-appversion": av,
+                "x-pm-locale": PM_LOCALE,
                 "Authorization": f"Bearer {self.access_token}",
                 "x-pm-uid": self.uid,
             }
@@ -418,7 +436,7 @@ class ProtonCalendarClient:
         )
 
     def _merge_cards(self, arr, key_packet_b64, cal_kr: crypto.GpgKeyring):
-        """Cards entschlüsseln/parsen und later-wins mergen (Port von mergeCards)."""
+        """Cards decrypt/parse and later-wins merge (port of mergeCards)."""
         if not arr:
             return None
         merged = None
@@ -428,11 +446,19 @@ class ProtonCalendarClient:
             if not data:
                 continue
             if ctype in (0, 2):
-                text = data
+                text = data  # Plaintext iCal (NOT base64!)
             elif ctype in (1, 3):
                 if not key_packet_b64:
                     continue
-                plain = cal_kr.decrypt_packets(_b64d(key_packet_b64) + _b64d(data))
+                raw = _b64d(data)
+                # Concatenate KeyPacket + Data, then truncate to SEIPD end
+                blob = _b64d(key_packet_b64) + raw[: crypto.seipd_total(raw)]
+                try:
+                    plain = cal_kr.decrypt_packets(blob, ignore_mdc=True)
+                except crypto.CryptoError:
+                    # Fallback: try untruncated blob
+                    blob = _b64d(key_packet_b64) + raw
+                    plain = cal_kr.decrypt_packets(blob, ignore_mdc=True)
                 text = plain.decode("utf-8")
             else:
                 continue

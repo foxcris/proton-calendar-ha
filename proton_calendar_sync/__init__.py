@@ -8,7 +8,7 @@ Pure logic only — no network, no Android. The HA add-on and the custom
 integration build on top of this package.
 """
 
-from proton_calendar_sync import engine, ical, models, srp
+from proton_calendar_sync import engine, ical, models, srp, cookie_auth, keychain
 from proton_calendar_sync.models import (
     BUSY,
     FREE,
@@ -31,4 +31,6 @@ __all__ = [
     "ical",
     "models",
     "srp",
+    "cookie_auth",
+    "keychain",
 ]
