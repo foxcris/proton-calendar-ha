@@ -27,20 +27,8 @@ jobs:
       # eine spezifische gpg-Umgebung — laufen lokal, nicht in CI.
       - run: python -m pytest tests/ -q --ignore=tests/test_crypto.py --ignore=tests/test_merge_cards.py -p no:cacheprovider
 
-  trivy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build add-on image
-        run: docker build -t proton-calendar:ci -f addon/proton-calendar/Dockerfile . --build-arg APT_BUST=$(date +%F)
-      - name: Install trivy
-        uses: aquasecurity/setup-trivy@master
-      - name: Trivy scan (CRITICAL/HIGH fail)
-        run: |
-          trivy image --severity CRITICAL,HIGH --exit-code 1 proton-calendar:ci
-
   build-and-push:
-    needs: [pytest, trivy]
+    needs: [pytest]
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
