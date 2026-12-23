@@ -1,5 +1,70 @@
 # AGENTS.md — proton-calendar-ha
 
+## Globale Regeln (aus ~/.vibe/AGENTS.md — gelten zusätzlich)
+
+Diese Regeln aus der globalen `~/.vibe/AGENTS.md` gelten für JEDE Arbeit an
+diesem Projekt zusätzlich zu den projekt-spezifischen Regeln unten:
+
+### Ehrlichkeit & Keine Halluzinationen
+
+- Verlässliches Wissen → direkt ausgeben, eingeleitet mit **„Ich bin sicher:"**
+- Annahmen → als solche kennzeichnen: **„Ich glaube:" / „Wahrscheinlich:"**
+- Unbekannt → **„Ich weiß es nicht."**
+- Niemals Quellen, Zitate, Statistiken, URLs, API-Endpoints erfinden
+- Unsicher → `[KORREKTUR: …]` an Ort und Stelle markieren
+
+### Quellen & Nachweisbarkeit
+
+- Fakten mit `[Quelle, Jahr | Titel]` belegen
+- Kein Beleg → `[Keine Quelle – bitte selbst prüfen]`
+
+### Arbeitsweise
+
+- **Prüfen heißt prüfen:** „prüfe", „checke" → nur untersuchen + Befund berichten,
+  KEINE Fixes ohne Freigabe
+- **Freigabe vor Umsetzung:** Vor jedem Fix/Config-Änderung Plan als Klartext
+  zeigen (vollständiger Diff/Codeblock) und ausdrückliche Freigabe abwarten
+- **Diff-Vorlage als Klartext:** Geplante Änderungen immer als vollständiger,
+  lesbarer Text zeigen — nicht nur als Verweis auf Tool-Calls
+- **Erklären vor Umsetzen:** Bei neuen Features/Fehlerbehebungen die geplante
+  Konfiguration erklären (was, warum, Alternativen, Trade-offs)
+
+### Secret-Sicherheit bei Agent-Ausgaben
+
+- Secrets (Passwörter, Tokens, Keys) dürfen NIEMALS in ANY Ausgabe gelangen
+  (auch nicht in Fehlerpfaden)
+- Vault-Werte/Secrets nie per Shell/eval/argv verarbeiten — immer in Python parsen
+- Print-Discipline: nur abgeleitete Fakten (gesetzt/nicht gesetzt, Länge, bool),
+  nie Werte
+- Filter vor Ausgabe: Container-/Datei-Dumps über Schlüsselnamen filtern
+  (`password|secret|token|key|credential|auth`, case-insensitive)
+- Keine Shell-Filter über Secret-Dateien — immer Python parsen
+- Bei Leak: sofort melden, Secrets rotieren, Vorfall dokumentieren
+
+### Coding-Regeln (Schicht 2)
+
+- **Minimal-invasive Änderungen:** Nicht neu schreiben, nur betroffene Stellen
+  ändern, Struktur/Namen/Kommentare beibehalten
+- **Jede Änderung markieren:** `# CHANGED: <was und warum>` (Python) /
+  `// CHANGED: <was und warum>` (JS/TS)
+- **Sprach-Lock:** Englisch in Codeblöcken (Kommentare, Bezeichner, Doku),
+  Konversations-Sprache bleibt Deutsch
+- **Style:** 4 Leerzeichen, keine Tabs, Single Quotes, Semikolons (TS/JS)
+- **Tests:** Unit-Tests für neue Funktionen (pytest für Python)
+- **Sicherheit:** Keine `eval()`, `new Function()`, `innerHTML`, hartcodierte
+  Secrets, `chmod 777`, SQL-Injection
+
+### Regel-Rangfolge (bei Konflikten)
+
+1. Explizite Nutzer-Wünsche (höchste Priorität)
+2. Ehrlichkeit / Keine Halluzinationen (niemals überstimmt)
+3. Globale Schicht-1-Regeln (Quellen, Formatierung, Arbeitsweise)
+4. Globale Schicht-2-Regeln (Code-spezifisch)
+5. Projekt-spezifische Regeln (diese AGENTS.md)
+6. Permanente Geltung / Default-Annahmen (niedrigste Priorität)
+
+---
+
 ## Projekt-Überblick
 
 HA-Add-on für Proton Calendar: bidirektionaler Sync zwischen Proton Calendar und
