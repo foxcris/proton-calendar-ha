@@ -172,36 +172,64 @@ def proton_login() -> None:
         _auth_result = {"cookie_auth": True, "uid": _cookie_session.uid}
         log.info("Key-Chain ok, Address-Key importiert (Cookie-Auth)")
     else:
-        # Option A: SRP-Login (offener Punkt — CAPTCHA 9001 headless)
+        # Option A: curl-cffi Login (live-verifiziert, CAPTCHA-Bypass via TLS-Impersonation)
+        from proton_calendar_sync.login import login
+        from proton_calendar_sync import keychain
+        from proton_calendar_sync.cookie_auth import CookieSession
+
         username = os.environ["PROTON_USERNAME"]
         password = os.environ["PROTON_PASSWORD"]
-        auth = ProtonAuthClient()
-        status, payload, err = auth.login(username, password)
-        if status == "twofactor_required":
-            seed = os.environ.get("TOTP_SEED", "")
-            if not seed:
-                raise RuntimeError("2FA required but TOTP_SEED not configured")
-            result = auth.complete_two_factor(payload, totp_code(seed))
-        elif status == "success":
-            result = payload
-        else:
-            raise RuntimeError(f"login failed: {err}")
-        _auth_result = result
-        _cal_client = ProtonCalendarClient(result.access_token, result.uid, account_email=username)
+        totp_seed = os.environ.get("TOTP_SEED", "")
+        mailbox_password = os.environ.get("MAILBOX_PASSWORD", password)
 
-        # Address-Key entschlüsseln (Mailbox-Passphrase aus KeySalt des primären User-Keys)
-        salts = result.key_salts or auth.fetch_key_salts(result.access_token, result.uid)
-        user_keys = auth.fetch_user_keys(result.access_token, result.uid)
-        primary = next((k for k in user_keys if k.get("Primary") == 1), user_keys[0] if user_keys else None)
-        primary_salt = next((s for kid, s in salts if primary and kid == primary.get("ID")), salts[0][1] if salts else "")
-        passphrase = srp.mailbox_password(password.encode(), primary_salt) if primary_salt else mailbox_password
-        addresses = auth.fetch_addresses(result.access_token, result.uid)
-        addr_keys = [k for a in addresses for k in a.get("Keys", []) if k.get("PrivateKey")]
-        if not addr_keys:
-            raise RuntimeError("no address key with PrivateKey")
-        addr_key = next((k for k in addr_keys if k.get("Primary") == 1), addr_keys[0])
-        _cal_client.set_address_key(addr_key["PrivateKey"], passphrase)
-        log.info("Proton login ok, uid len=%d, address key imported", len(result.uid))
+        result = login(username=username, password=password, totp_seed=totp_seed)
+        log.info("Login ok, %d scopes", len(result.scopes))
+
+        # Cookie-Session aus Login-Resultieren
+        _cookie_session = CookieSession(result.cookies, mailbox_password=mailbox_password)
+
+        # Key-Chain (gleiche Logik wie Cookie-Auth-Zweig)
+        user = _cookie_session.get("core/v4/users")
+        user_obj = user["User"]
+        primary_key = next(
+            (k for k in user_obj["Keys"] if k.get("Primary") == 1),
+            user_obj["Keys"][0] if user_obj["Keys"] else None,
+        )
+        if not primary_key:
+            raise RuntimeError("Kein User-Key gefunden")
+
+        salts = _cookie_session.get("core/v4/keys/salts")["KeySalts"]
+        salt = next(
+            (s["KeySalt"] for s in salts if s["ID"] == primary_key["ID"]),
+            salts[0]["KeySalt"] if salts else "",
+        )
+        if not salt:
+            raise RuntimeError("Kein KeySalt gefunden")
+
+        mailbox_pass = keychain.derive_mailbox_password(mailbox_password, salt)
+
+        addresses = _cookie_session.get("core/v4/addresses")["Addresses"]
+        if not addresses:
+            raise RuntimeError("Keine Addressen gefunden")
+        addr = addresses[0]
+        akey = next((k for k in addr["Keys"] if k.get("PrivateKey")), None)
+        if not akey:
+            raise RuntimeError("Kein Address-Key mit PrivateKey gefunden")
+
+        addr_pass = keychain.unlock_address_passphrase(
+            primary_key["PrivateKey"], akey["Token"], mailbox_pass
+        )
+
+        # Calendar-Client mit Cookie-Session initialisieren
+        _cal_client = ProtonCalendarClient(
+            access_token="",
+            uid=result.uid,
+            account_email=addr["Email"],
+        )
+        _cal_client._cookie_session = _cookie_session
+        _cal_client.set_address_key(akey["PrivateKey"], addr_pass)
+        _auth_result = {"curl_cffi_login": True, "uid": result.uid}
+        log.info("Key-Chain ok, Address-Key importiert (curl-cffi Login)")
 
 
 # ---------- Sync ----------
