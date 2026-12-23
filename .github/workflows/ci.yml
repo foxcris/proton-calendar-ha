@@ -42,7 +42,7 @@ jobs:
           sudo apt-get install -y trivy
       - name: Trivy scan (CRITICAL/HIGH fail)
         run: |
-          trivy image --severity CRITICAL,HIGH --exit-code 1 proton-calendar:ci
+          trivy fs --severity CRITICAL,HIGH --exit-code 1 --scanners vuln .
 
   build-and-push:
     needs: [pytest, trivy]
