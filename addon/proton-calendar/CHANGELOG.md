@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.1 (2026-12-23)
+
+- Add-on-Icon hinzugefügt (256×256 PNG)
+- CI/CD-Pipeline: Docker Build + ghcr.io Push + Version-Bump + Dependabot
+- Security: Credentials nie in Exception-Messages/Logs
+- README aktualisiert (aktueller Stand: curl-cffi Login, 47 Tests)
+
+## 0.1.0 (2026-12-23)
+
+- Initiale Version
+- curl-cffi Login (CAPTCHA-Bypass via TLS-Impersonation)
+- Key-Chain: User-Key → Address-Key → Calendar-Passphrase → Calendar-Key
+- Event-Decodierung: Blob1/Blob2-Fallback mit errors='replace'
+- Event-Create/Read/Delete live verifiziert
+- 47 Unit-Tests
+- Update-Pfad (Rekey) in Analyse (siehe ANALYSE-UPDATE-REKEY.md)
