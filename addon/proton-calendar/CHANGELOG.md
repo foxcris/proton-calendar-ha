@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (2026-12-23)
+
+- ci: trivy fs scan statt image scan
+
+
 ## 0.1.1 (2026-12-23)
 
 - ci: trivy-Job entfernt (Action-Versionen nicht verfügbar)
