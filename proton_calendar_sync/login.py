@@ -124,7 +124,7 @@ def login(
     )
     if resp.status_code != 200:
         raise ProtonApiException(
-            f"auth/v4/sessions -> HTTP {resp.status_code}: {resp.text[:200]}",
+            f"auth/v4/sessions -> HTTP {resp.status_code}",
             resp.status_code,
         )
     data = resp.json()
@@ -159,7 +159,7 @@ def login(
     )
     if resp.status_code != 200:
         raise ProtonApiException(
-            f"auth/v4/cookies -> HTTP {resp.status_code}: {resp.text[:200]}",
+            f"auth/v4/cookies -> HTTP {resp.status_code}",
             resp.status_code,
         )
 
@@ -171,7 +171,7 @@ def login(
     )
     if resp.status_code != 200:
         raise ProtonApiException(
-            f"auth/v4/info -> HTTP {resp.status_code}: {resp.text[:200]}",
+            f"auth/v4/info -> HTTP {resp.status_code}",
             resp.status_code,
         )
     data = resp.json()
@@ -212,7 +212,7 @@ def login(
     )
     if resp.status_code != 200:
         raise ProtonApiException(
-            f"core/v4/auth -> HTTP {resp.status_code}: {resp.text[:200]}",
+            f"core/v4/auth -> HTTP {resp.status_code}",
             resp.status_code,
         )
     data = resp.json()
@@ -245,7 +245,7 @@ def login(
         )
         if resp.status_code != 200:
             raise ProtonApiException(
-                f"auth/v4/2fa -> HTTP {resp.status_code}: {resp.text[:200]}",
+                f"auth/v4/2fa -> HTTP {resp.status_code}",
                 resp.status_code,
             )
         data = resp.json()

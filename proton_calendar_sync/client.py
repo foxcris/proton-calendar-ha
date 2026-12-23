@@ -106,7 +106,7 @@ class ProtonAuthClient:
         )
         if resp.status_code not in range(200, 300):
             raise ProtonApiException(
-                f"POST {path} -> HTTP {resp.status_code}: {resp.text[:200]}", resp.status_code
+                f"POST {path} -> HTTP {resp.status_code}", resp.status_code
             )
         return resp.json()
 
@@ -116,7 +116,7 @@ class ProtonAuthClient:
         )
         if resp.status_code not in range(200, 300):
             raise ProtonApiException(
-                f"GET {path} -> HTTP {resp.status_code}: {resp.text[:200]}", resp.status_code
+                f"GET {path} -> HTTP {resp.status_code}", resp.status_code
             )
         return resp.json()
 
@@ -320,7 +320,7 @@ class ProtonCalendarClient:
             if 200 <= resp.status_code < 300:
                 return resp.json()
             raise ProtonApiException(
-                f"{method} {path} -> HTTP {resp.status_code}: {resp.text[:150]}",
+                f"{method} {path} -> HTTP {resp.status_code}",
                 resp.status_code,
             )
         # Bearer-Token-Auth (bestehender Pfad)
@@ -347,7 +347,7 @@ class ProtonCalendarClient:
             if resp.status_code != 401:
                 break
         raise ProtonApiException(
-            f"{method} {path} -> HTTP {last.status_code if last else '?'}: {last.text[:150] if last else ''}",
+            f"{method} {path} -> HTTP {last.status_code if last else '?'}",
             last.status_code if last else -1,
         )
 
