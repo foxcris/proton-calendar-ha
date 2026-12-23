@@ -34,9 +34,7 @@ jobs:
       - name: Build add-on image
         run: docker build -t proton-calendar:ci -f addon/proton-calendar/Dockerfile . --build-arg APT_BUST=$(date +%F)
       - name: Install trivy
-        run: |
-          wget -qO - https://github.com/aquasecurity/trivy/releases/download/v0.58.2/trivy_0.58.2_Linux-64bit.tar.gz | tar -xz -C /tmp trivy
-          sudo mv /tmp/trivy /usr/local/bin/
+        uses: aquasecurity/setup-trivy@master
       - name: Trivy scan (CRITICAL/HIGH fail)
         run: |
           trivy image --severity CRITICAL,HIGH --exit-code 1 proton-calendar:ci
