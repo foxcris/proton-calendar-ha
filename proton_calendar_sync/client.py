@@ -420,8 +420,17 @@ class ProtonCalendarClient:
         try:
             km = self.ensure_calendar_key(calendar_id)
             with crypto.GpgKeyring(km["private_key"], km["passphrase"]) as cal_kr:
-                parsed = self._merge_cards(o.get("SharedEvents"), o.get("SharedKeyPacket"), cal_kr) or \
-                    self._merge_cards(o.get("CalendarEvents"), o.get("CalendarKeyPacket"), cal_kr)
+                # CHANGED: Beide Cards parsen und mergen — SharedEvents
+                # (UID/SUMMARY/DTSTAMP) + CalendarEvents (DTSTART/DTEND).
+                # Vorher: SharedEvents oder CalendarEvents (or), dadurch
+                # wurden CalendarEvents übersprungen wenn SharedEvents
+                # ein ParsedEvent zurückgab.
+                parsed_shared = self._merge_cards(o.get("SharedEvents"), o.get("SharedKeyPacket"), cal_kr)
+                parsed_cal = self._merge_cards(o.get("CalendarEvents"), o.get("CalendarKeyPacket"), cal_kr)
+                if parsed_shared and parsed_cal:
+                    parsed = _merge_parsed(parsed_shared, parsed_cal)
+                else:
+                    parsed = parsed_shared or parsed_cal
         except Exception:
             parsed = None
         if parsed:
@@ -461,24 +470,39 @@ class ProtonCalendarClient:
                 continue
             if ctype in (0, 2):
                 text = data  # Plaintext iCal (NOT base64!)
+                try:
+                    p = ical.parse_vevent(text)
+                except Exception:
+                    continue
             elif ctype in (1, 3):
                 if not key_packet_b64:
                     continue
                 raw = _b64d(data)
-                # Concatenate KeyPacket + Data, then truncate to SEIPD end
-                blob = _b64d(key_packet_b64) + raw[: crypto.seipd_total(raw)]
+                key_pkt = _b64d(key_packet_b64)
+                p = None
+                # Versuch 1: Blob1 — Standard-Layout (wie Proton WebClient).
+                # KeyPacket + SEIPD-only (abgeschnitten an Packet-Grenze).
                 try:
+                    blob = key_pkt + raw[: crypto.seipd_total(raw)]
                     plain = cal_kr.decrypt_packets(blob, ignore_mdc=True)
-                except crypto.CryptoError:
-                    # Fallback: try untruncated blob
-                    blob = _b64d(key_packet_b64) + raw
-                    plain = cal_kr.decrypt_packets(blob, ignore_mdc=True)
-                text = plain.decode("utf-8")
+                    p = ical.parse_vevent(plain.decode("utf-8", errors="replace"))
+                except Exception:
+                    pass
+                # Versuch 2: Blob2 — Fallback für Non-Standard-Layout
+                # (z.B. Events vom anderen Projekt). KeyPacket + komplettes raw.
+                # CHANGED: errors="replace" — Blob2 kann Binär-Müll am Ende
+                # enthalten (extra Bytes nach SEIPD), die den UTF-8-Decode
+                # ohne replace zum Scheitern bringen.
+                if p is None:
+                    try:
+                        blob = key_pkt + raw
+                        plain = cal_kr.decrypt_packets(blob, ignore_mdc=True)
+                        p = ical.parse_vevent(plain.decode("utf-8", errors="replace"))
+                    except Exception:
+                        pass
+                if p is None:
+                    continue  # Beide Ansätze fehlgeschlagen
             else:
-                continue
-            try:
-                p = ical.parse_vevent(text)
-            except Exception:
                 continue
             merged = p if merged is None else _merge_parsed(merged, p)
         return merged

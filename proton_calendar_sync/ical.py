@@ -133,9 +133,12 @@ def parse_vevent(ical_text: str, default_tz: timezone = UTC) -> ParsedEvent:
         raise ICalError("VEVENT ohne UID")
     dtstart = find("DTSTART")
     if dtstart is None:
-        raise ICalError("DTSTART fehlt")
-    tz = _tz_from(dtstart.params.get("TZID"), default_tz)
-    start_ms, start_all_day = _parse_dt_value(dtstart.value, tz, dtstart.params.get("VALUE"))
+        # CHANGED: DTSTART optional — Shared Cards haben kein DTSTART,
+        # nur UID/SUMMARY/DTSTAMP. Zeit-Felder kommen aus Calendar Cards.
+        start_ms, start_all_day = 0, False
+    else:
+        tz = _tz_from(dtstart.params.get("TZID"), default_tz)
+        start_ms, start_all_day = _parse_dt_value(dtstart.value, tz, dtstart.params.get("VALUE"))
     dtend = find("DTEND")
     if dtend is not None:
         end_tz = _tz_from(dtend.params.get("TZID"), default_tz)
