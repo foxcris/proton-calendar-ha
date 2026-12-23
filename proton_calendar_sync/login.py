@@ -1,32 +1,32 @@
 """Proton Login-Flow — verifiziert live (2026-12-23).
 
-Flow (aus Web-App-Requests extrahiert):
+Verwendet curl-cffi mit Chrome-Impersonation um CAPTCHA zu umgehen.
+
+Flow:
 1. POST /api/auth/v4/sessions (x-enforce-unauthsession) → UID, AccessToken, RefreshToken
 2. POST /api/auth/v4/cookies → setzt AUTH-/REFRESH-Cookies
 3. POST /api/auth/v4/info (x-pm-uid) → Modulus, Salt, ServerEphemeral, SRPSession
 4. SRP-Proofs generieren (lokal)
 5. POST /api/core/v4/auth → SRP-Login (Scopes: self, parent, user, twofactor)
 6. POST /api/auth/v4/2fa mit TOTP → volle Scopes (full, locked, calendar, ...)
+7. GET /api/core/v4/keys/salts → KeySalts für KeyChain
 
 Header (wichtig!):
 - x-pm-appversion: web-account@5.8.1
 - x-pm-locale: en_US
 - referer: https://calendar.proton.me/login
-- content-type: application/json
-- accept: application/vnd.protonmail.v1+json
+- sec-ch-ua / sec-ch-ua-mobile / sec-ch-ua-platform (Chrome Client Hints)
 
-WICHTIG: Cookies müssen zwischen den Schritten mitgeschickt werden!
-Die AUTH-/REFRESH-Cookies werden nach Schritt 2 gesetzt und sind nötig
-für Schritt 3+ (sonst 401).
+WICHTIG: curl-cffi mit impersonate='chrome' ist nötig — httpx wird mit
+CAPTCHA (9001) abgelehnt wegen TLS-Fingerprint.
 """
 
 from __future__ import annotations
 
 import base64
-import json
 from dataclasses import dataclass, field
 
-import httpx
+from curl_cffi import requests as creq
 
 from proton_calendar_sync import srp
 from proton_calendar_sync.client import ProtonApiException, totp_code
@@ -87,7 +87,7 @@ def _base_headers() -> dict:
         "x-pm-appversion": AV,
         "x-pm-locale": LOCALE,
         "Referer": REFERER,
-        # Chrome-Client-Hints (werden von Browsern automatisch gesendet)
+        # Chrome Client Hints
         "sec-ch-ua": '"Chromium";v="161", "Not;A=Brand";v="24"',
         "sec-ch-ua-mobile": "?0",
         "sec-ch-ua-platform": '"Linux"',
@@ -98,15 +98,13 @@ def login(
     username: str,
     password: str,
     totp_seed: str = "",
-    http: httpx.Client | None = None,
 ) -> LoginResult:
-    """Vollständiger Login-Flow mit 2FA.
+    """Vollständiger Login-Flow mit 2FA via curl-cffi (Chrome-Impersonation).
 
     Args:
         username: Proton-Benutzername (E-Mail)
         password: Login-Passwort
-        totp_seed: Base32-TOTP-Seed (für 2FA, optional falls kein 2FA)
-        http: Optional httpx.Client (für Tests)
+        totp_seed: Base32-TOTP-Seed (für 2FA)
 
     Returns:
         LoginResult mit UID, Tokens, Scopes, Cookies, KeySalts
@@ -114,7 +112,8 @@ def login(
     Raises:
         ProtonApiException bei Login-Fehler
     """
-    client = http or httpx.Client(timeout=30.0, cookies=httpx.Cookies())
+    # curl-cffi mit Chrome-TLS-Fingerprint (umgeht CAPTCHA)
+    client = creq.Session(impersonate="chrome")
     headers = _base_headers()
 
     # Schritt 1: Unauthentifizierte Session
@@ -272,7 +271,7 @@ def login(
                 if s.get("KeySalt")
             ]
     except Exception:
-        pass  # KeySalts sind optional — können auch später abgerufen werden
+        pass  # KeySalts sind optional
 
     # Cookies extrahieren
     cookies = {c.name: c.value for c in client.cookies.jar}
