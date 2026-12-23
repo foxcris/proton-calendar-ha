@@ -357,6 +357,7 @@ class ProtonCalendarClient:
         """Address-Key (privat) setzen — entschlüsselt Events und signiert Cards."""
         self._address_key = crypto.GpgKeyring(armored_private_key, passphrase)
         self._address_signing_key_armored = armored_private_key
+        self._address_passphrase = passphrase  # CHANGED: für frischen Keyring pro Use
 
     def ensure_calendar_key(self, calendar_id: str) -> dict:
         """members → MemberID, passphrase → mit Address-Key entschlüsseln, keys → Calendar-Key."""
@@ -552,7 +553,9 @@ class ProtonCalendarClient:
                     "bis Live-Test nur Create/Delete unterstützt", -2
                 )
 
-        with self._address_key as addr_kr:
+        # CHANGED: Frischen GpgKeyring erstellen — self._address_key als
+        # Context Manager cleaned up nach dem ersten Use (temp dir gelöscht).
+        with crypto.GpgKeyring(self._address_signing_key_armored, self._address_passphrase) as addr_kr:
             def card(ctype, plain, enc=None):
                 sig = addr_kr.sign_detached(plain)
                 if enc is not None:
