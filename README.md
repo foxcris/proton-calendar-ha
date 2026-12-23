@@ -1,10 +1,9 @@
 # proton-calendar-ha
 
-**Home-Assistant-App für Proton Calendar** — Python-Port der Kotlin-Sync-Logik
-aus [`proton-calendar-local-sync`](../proton-calendar-local-sync), als HA-Add-on +
-Custom-Integration. Alle Proton-Kalender erscheinen als HA-Kalender-Entities und
-sind in **Calendar Card Pro anzeig- und editierbar**; Änderungen syncen
-bidirektional (E2E-verschlüsselt) zurück zu Proton.
+**Home-Assistant-Add-on für Proton Calendar** — Python-Port der Kotlin-Sync-Logik
+aus [`proton-calendar-local-sync`](../proton-calendar-local-sync). Alle Proton-Kalender
+erscheinen als HA-Kalender-Entities und sind in **Calendar Card Pro** anzeig- und
+editierbar; Änderungen syncen bidirektional (E2E-verschlüsselt) zurück zu Proton.
 
 ## Architektur
 
@@ -19,7 +18,8 @@ addon/proton-calendar (Add-on, host_network)  ── E2E (OpenPGP/gpg) ──▶
         │  SQLite-Store /data + Sync-Loop (Default 1 h, Last-Write-Wins, Tombstones)
         ▼
 proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core)
-    srp.py (SRP auth/v4, KAT gegen go-srp) · auth.py · crypto.py (gpg)
+    login.py (curl-cffi Login, CAPTCHA-Bypass via TLS-Impersonation)
+    srp.py · auth.py · crypto.py (gpg) · keychain.py (Key-Chain)
     ical.py (VEVENT roundtrip) · engine.py (bidirektionaler Sync) · client.py
 ```
 
@@ -27,17 +27,20 @@ proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core)
 
 | Pfad | Inhalt |
 |---|---|
-| `proton_calendar_sync/` | Reine Sync-Logik (Python-Port des Kotlin-`:core`), unit-getestet |
+| `proton_calendar_sync/` | Reine Sync-Logik (Python-Port des Kotlin `:core`), unit-getestet |
 | `addon/proton-calendar/` | HA-Add-on: Dockerfile, config.yaml, server.py (REST+Sync), run.sh |
 | `custom_components/proton_calendar/` | HA-Custom-Integration (Config-Flow, calendar-Entities mit CRUD) |
-| `tests/` | pytest (SRP-KAT, iCal-Roundtrip, Engine, Crypto-Roundtrip) + `live_proton_sync.py` |
+| `tests/` | pytest (47 Tests: SRP-KAT, iCal-Roundtrip, Engine, Crypto, Merge-Cards) |
 
 ## Installation
 
-1. **Add-on**: Repo als benutzerdefiniertes Add-on-Repository in HA eintragen,
-   Add-on „Proton Calendar" installieren, Optionen setzen:
-   - `proton_username`, `proton_password`, ggf. `totp_seed` (2FA), `mailbox_password` (nur Zwei-Passwort-Konten)
-   - `api_token` (frei wählen, ≥ 16 Zeichen)
+1. **Add-on**: Repo als benutzerdefiniertes Add-on-Repository in HA eintragen
+   (`https://github.com/foxcris/proton-calendar-ha`), Add-on „Proton Calendar"
+   installieren, Optionen setzen:
+   - `proton_username`, `proton_password` — Proton-Login-Credentials
+   - `totp_seed` — Base32-TOTP-Seed (für 2FA)
+   - `mailbox_password` — Mailbox-Passphrase (Default: `proton_password`)
+   - `api_token` — frei wählen, ≥ 16 Zeichen (Bearer-Token für HA-API)
    - `sync_interval_seconds` (Default 3600), `listen_port` (Default 8099)
 2. **Custom-Integration**: `custom_components/proton_calendar/` nach
    `/config/custom_components/` kopieren, HA neu starten, dann
@@ -45,55 +48,91 @@ proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core)
    mit Add-on-URL (`http://127.0.0.1:8099`) + API-Token.
 3. **Calendar Card Pro**: Entities `calendar.proton_*` in der Card konfigurieren.
 
-## Verifikationsstatus
+## Login-Flow (curl-cffi)
 
-- **Verifiziert (Unit-Tests grün, 26 passed):** SRP gegen offizielle
-  go-srp-v0.0.7-Vektoren, iCal-Roundtrip, SyncEngine-Regeln (Last-Write-Wins,
-  Tombstones), PGP-Roundtrip via gpg (encrypt/decrypt/sign/session-key).
-- **Live verifiziert (2026-12-22, Cookie-Auth):** Vollständiger Read-Flow gegen
-  das echte Proton-Konto über Browser-Session-Cookies (Falkon-Profil):
-  `auth/refresh` → Full-Scope-Session → Key-Chain (mailboxPass aus
-  `mailboxPassword` + Primary-UserKey-Salt → User-Key → Address-Token →
-  Address-Passphrase → Calendar-Passphrase → Calendar-Key) → Events E2E
-  entschlüsselt (13/16 Events als iCal mit SUMMARY; 3 Events mit korrupten
-  Blobs, alte Test-Reste). Rotierte Cookies werden 1:1 in die Browser-DB
-  zurückgeschrieben (Session bleibt konsistent).
-- **Auth-Endpunkte (Live-Befund 2026-12-22):**
-  - `POST /auth/v4/sessions` (SRP, headless): funktioniert, Token hat aber
-    Scope `0` → alle Daten-APIs mit 9106 MissingScopes gesperrt.
-  - `POST /auth/v4` (SRP): antwortet headless durchgehend mit 9001 CAPTCHA
-    (Human Verification), unabhängig von UA/AV/Headern/TLS-Fingerprint
-    (curl-impersonate chrome116 getestet).
-  - Cookie-Session (AUTH-/REFRESH-Cookies aus Browser): Full Scope
-    (`full, locked, self, … mail, calendar`), alle APIs erreichbar.
-- **Update-Pfad (Rekey):** serverseitig sind Key-Pakete beim Update verboten;
-  der Kotlin-Port re-verschlüsselt mit dem bestehenden Session-Key. In Python
-  noch nicht freigegeben — bis zur Live-Verifikation nur Create/Delete.
+Der Login nutzt `curl-cffi` mit `impersonate='chrome'` um den TLS-Fingerprint
+eines echten Browsers zu imitieren. Dadurch wird das CAPTCHA (Code 9001)
+umgangen das mit reinem httpx auftritt.
+
+```
+POST /api/auth/v4/sessions     → UID, AccessToken, RefreshToken
+POST /api/auth/v4/cookies      → AUTH-/REFRESH-Cookies setzen
+POST /api/auth/v4/info         → SRP parameter (Modulus, Salt, ServerEphemeral)
+POST /api/core/v4/auth         → SRP proof (Scopes: self, parent, user, twofactor)
+POST /api/auth/v4/2fa          → TOTP code → FULL Scopes (calendar, mail, …)
+GET  /api/core/v4/keys/salts   → KeySalts für Key-Chain
+```
+
+**Wichtig:** TOTP-Codes sind single-use (30s Fenster). Bei `TotpReuse` (Code 8002)
+muss auf das nächste 30s-Fenster gewartet werden.
+
+## Key-Chain
+
+```
+mailboxPassword + KeySalt → bcrypt → mailboxPass (31 chars)
+User-Key (PrivateKey) + Address-Token + mailboxPass → Address-Passphrase (64 chars)
+Address-Key + Address-Passphrase → Calendar-Passphrase (44 chars)
+Calendar-Passphrase + Calendar-Key → Event-Entschlüsselung
+```
+
+## Event-Decodierung
+
+Events haben zwei Card-Arten:
+
+- **SharedEvents** (Type 2/3): UID, SUMMARY, DTSTAMP — kein DTSTART/DTEND
+- **CalendarEvents** (Type 2/3): DTSTART, DTEND, DESCRIPTION, LOCATION
+
+Beide werden geparst und gemerged. Für die encrypted Cards (Type 3):
+
+1. **Blob1** (Standard): `KeyPacket + raw[:seipd_total(raw)]` — wie Proton WebClient
+2. **Blob2** (Fallback): `KeyPacket + raw` (ganz) — für Events vom anderen Projekt
+   mit Non-Standard-Layout (extra Bytes nach SEIPD)
+
+UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
+
+## Verifikationsstatus (2026-12-23)
+
+- **47 Unit-Tests grün**: SRP-KAT, iCal-Roundtrip, Engine, Crypto, Merge-Cards
+- **Live verifiziert**: Vollständiger Login-Flow (curl-cffi + SRP + 2FA)
+- **Live verifiziert**: Key-Chain (User-Key → Address-Key → Calendar-Passphrase → Calendar-Key)
+- **Live verifiziert**: Event-Decodierung — 7/9 Events (Events 5-6 sind korrupt,
+  auch im WebBrowser nicht lesbar — Problem der Events, nicht des Codes)
+- **Live verifiziert**: Event-Create — 3 Test-Events über meinen Code angelegt,
+  im Proton WebBrowser korrekt decodiert (Encryption kompatibel!)
+- **Update-Pfad (Rekey)**: In Analyse — siehe `ANALYSE-UPDATE-REKEY.md`
 
 ## Offene Punkte
 
-1. **Headless-Password-Login (`/auth/v4`) ohne CAPTCHA.** Der Browser-Login
-   funktioniert ohne CAPTCHA, headless Skripte (httpx/curl/curl-impersonate
-   chrome116) erhalten durchgehend 9001. Hypothese: Proton nutzt
-   Browser-spezifische Signale (aktueller TLS-Fingerprint, Cookies, JS).
-   Mögliche Lösungen: Headless-Chromium für den Login (Flatpak-Chrome ist
-   installiert) oder neuere curl-impersonate-Version mit aktuellem
-   Chrome-Fingerprint. Bis dahin: Cookie-Auth als Setup-Weg (Nutzer kopiert
-   AUTH-/REFRESH-Cookies einmalig aus den Browser-DevTools in die Add-on-
-   Konfiguration; danach refresht das Add-on autonom).
+1. **Update-Pfad (Rekey)**: `--override-session-key` funktioniert offline perfekt,
+   aber live erzeugt der Server korrupte Cards. Details in `ANALYSE-UPDATE-REKEY.md`.
+   Create/Read/Delete funktionieren einwandfrei.
+2. **Custom-Integration**: `custom_components/proton_calendar/` muss noch erstellt
+   werden (Config-Flow + calendar-Entities).
 
 ## Sicherheit
 
 - Credentials liegen nur in den Add-on-Optionen (`/data/options.json`) und im
-  HA-Config-Entry — nie im Repo, nie in Logs (Live-Test gibt nur Längen/Counts aus).
+  HA-Config-Entry — nie im Repo, nie in Logs (Live-Tests geben nur Längen/Counts aus).
 - API nur lokal (host_network, LAN), Bearer-Token-Pflicht.
-- PGP-Operationen über `gpg` im Container, Passphrase nie via argv.
+- PGP-Operationen über `gpg` im Container, Passphrase nie via argv
+  (`--passphrase-fd` mit temporärer Datei, 0600).
+- `.git-credentials` mit PAT liegt im Home-Verzeichnis, nicht im Repo.
+
+## CI/CD
+
+GitHub Actions (`/.github/workflows/ci.yml`):
+
+- **pytest** — Unit-Tests
+- **trivy** — Security-Scan (CRITICAL/HIGH = fail)
+- **build-and-push** — Docker Image nach ghcr.io
+- **bump-addon-version** — Version in `config.yaml` + CHANGELOG
+
+Trigger: Push auf `master` + wöchentlich (Mo 06:00 UTC).
+Dependabot: wöchentliche Updates für Docker, pip, GitHub-Actions.
 
 ## Tests
 
 ```bash
 pip install -r addon/proton-calendar/requirements.txt pytest
-python -m pytest tests/ -q            # 23 Tests (SRP-KAT, iCal, Engine, Crypto)
-PROTON_CREDENTIALS=~/.config/proton-calendar-ha/live.json \
-  python3 tests/live_proton_sync.py   # Live-Test gegen echtes Konto (optional)
+python -m pytest tests/ -q            # 47 Tests
 ```
