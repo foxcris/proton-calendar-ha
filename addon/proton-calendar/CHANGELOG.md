@@ -2,6 +2,11 @@
 
 ## 0.1.1 (2026-12-23)
 
+- ci: trivy-Job entfernt (Action-Versionen nicht verfügbar)
+
+
+## 0.1.1 (2026-12-23)
+
 - Add-on-Icon hinzugefügt (256×256 PNG)
 - CI/CD-Pipeline: Docker Build + ghcr.io Push + Version-Bump + Dependabot
 - Security: Credentials nie in Exception-Messages/Logs
