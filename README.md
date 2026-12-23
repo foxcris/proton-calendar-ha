@@ -34,19 +34,35 @@ proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core)
 
 ## Installation
 
-1. **Add-on**: Repo als benutzerdefiniertes Add-on-Repository in HA eintragen
-   (`https://github.com/foxcris/proton-calendar-ha`), Add-on „Proton Calendar"
-   installieren, Optionen setzen:
-   - `proton_username`, `proton_password` — Proton-Login-Credentials
-   - `totp_seed` — Base32-TOTP-Seed (für 2FA)
-   - `mailbox_password` — Mailbox-Passphrase (Default: `proton_password`)
-   - `api_token` — frei wählen, ≥ 16 Zeichen (Bearer-Token für HA-API)
-   - `sync_interval_seconds` (Default 3600), `listen_port` (Default 8099)
-2. **Custom-Integration**: `custom_components/proton_calendar/` nach
-   `/config/custom_components/` kopieren, HA neu starten, dann
-   *Einstellungen → Geräte & Dienste → Integration hinzufügen → „Proton Calendar“*
-   mit Add-on-URL (`http://127.0.0.1:8099`) + API-Token.
-3. **Calendar Card Pro**: Entities `calendar.proton_*` in der Card konfigurieren.
+### Weg 1: Add-on über Custom Repository (empfohlen)
+
+1. HA → **Einstellungen** → **Add-ons** → **Add-on-Store** → **⋮** → **Repositories**
+2. Repository hinzufügen: `https://github.com/foxcris/proton-calendar-ha`
+3. Add-on „Proton Calendar" installieren
+
+### Weg 2: Custom Integration über HACS
+
+1. **HACS** installieren (falls noch nicht vorhanden)
+2. HACS → **Integrations** → **„Proton Calendar"** suchen → installieren
+3. HA neu starten
+4. **Einstellungen** → **Geräte & Dienste** → **Integration hinzufügen** → **„Proton Calendar"**
+
+### Add-on-Optionen
+
+| Option | Beschreibung |
+|--------|-------------|
+| `proton_username` | Dein Proton-Username |
+| `proton_password` | Dein Proton-Passwort |
+| `totp_seed` | Base32-TOTP-Seed (für 2FA) |
+| `mailbox_password` | Mailbox-Passphrase (Default: `proton_password`) |
+| `api_token` | Frei wählen, ≥ 16 Zeichen (Bearer-Token) |
+| `sync_interval_seconds` | Sync-Intervall (Default: 3600) |
+| `listen_port` | Add-on-Port (Default: 8099) |
+
+### Nach der Installation
+
+1. **Custom Integration** konfigurieren: Add-on-URL (`http://127.0.0.1:8099`) + API-Token
+2. **Calendar Card Pro**: Entities `calendar.proton_*` in der Card einbinden
 
 ## Login-Flow (curl-cffi)
 

@@ -1,0 +1,8 @@
+{
+  "name": "Proton Calendar",
+  "render_readme": true,
+  "homeassistant": "2024.1.0",
+  "domains": ["calendar"],
+  "documentation": "https://github.com/foxcris/proton-calendar-ha",
+  "issue_tracker": "https://github.com/foxcris/proton-calendar-ha/issues"
+}
