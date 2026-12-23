@@ -173,6 +173,31 @@ class GpgKeyring:
             raise CryptoError(f"gpg --encrypt failed: {r.stderr.decode(errors='replace')[:300]}")
         return r.stdout
 
+    def encrypt_with_session_key(self, plaintext: bytes, recipient_fingerprint: str,
+                                  algo: int, session_key: bytes) -> bytes:
+        """Verschlüsselt mit einem bestehenden Session-Key (Rekey).
+
+        Nutzt gpg ``--override-session-key`` — der Session-Key wird nicht
+        neu generiert, sondern aus dem vorhandenen Event übernommen.
+        Liefert PKESK ‖ SEIPD (kombiniert), wie ``encrypt_to_packets``.
+        """
+        algo_names = {7: "AES128", 8: "AES192", 9: "AES256"}
+        algo_name = algo_names.get(algo, str(algo))
+        key_hex = session_key.hex()
+        r = self._run(
+            [
+                "--trust-model", "always",
+                "--override-session-key", f"{algo}:{key_hex}",
+                "--encrypt", "--recipient", recipient_fingerprint,
+            ],
+            plaintext,
+        )
+        if r.returncode != 0:
+            raise CryptoError(
+                f"gpg --override-session-key encrypt failed: {r.stderr.decode(errors='replace')[:300]}"
+            )
+        return r.stdout
+
     def fingerprints(self) -> list[str]:
         """Alle Key-Fingerprints im Keyring (für Recipient-Auswahl)."""
         r = self._run(["--with-colons", "--list-keys"])

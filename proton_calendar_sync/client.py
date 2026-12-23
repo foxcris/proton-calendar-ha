@@ -514,7 +514,19 @@ class ProtonCalendarClient:
         """PUT calendar/v1/{id}/events/sync — Create (mit Key-Paketen) oder Update (Rekey)."""
         km = self.ensure_calendar_key(calendar_id)
         is_create = not event.server_id
-        sequence = 0 if is_create else self._seq_by_uid.get(event.uid, 0) + 1
+        
+        # Sequence: Beim Create=0, beim Update = Server-Sequence + 1.
+        # CHANGED: Server-Sequence lesen statt In-Memory-Cache — der Cache
+        # ist bei neuem Client leer und sendet zu niedrige Sequence,
+        # was der Server mit "Cannot update time data without also
+        # incrementing Sequence" ablehnt.
+        if is_create:
+            sequence = 0
+        else:
+            existing = self._request("GET", f"calendar/v1/{calendar_id}/events/{event.server_id}")
+            ev = existing.get("Event", existing)
+            old_seq = _extract_sequence(ev)
+            sequence = old_seq + 1
         self._seq_by_uid[event.uid] = sequence
 
         shared_signed = ical.to_shared_signed_string(
@@ -541,17 +553,23 @@ class ProtonCalendarClient:
                 shared_kp, shared_dp = crypto.split_key_and_data_packets(shared_msg)
                 cal_kp, cal_dp = crypto.split_key_and_data_packets(cal_msg)
             else:
-                existing = self._request("GET", f"calendar/v1/{calendar_id}/events/{event.server_id}")
+                # CHANGED: Rekey — Session-Keys aus dem bestehenden Event
+                # recoveren, mit --override-session-key neu verschlüsseln.
+                # KeyPackets werden NICHT gesendet (Server: "not allowed").
+                # Der Server behält die bestehenden KeyPackets.
                 ev = existing.get("Event", existing)
-                shared_sess = cal_kr.recover_session_key(_b64d(ev["SharedKeyPacket"]), _b64d(_first_encrypted_data(ev, "SharedEvents")))
-                cal_sess = cal_kr.recover_session_key(_b64d(ev["CalendarKeyPacket"]), _b64d(_first_encrypted_data(ev, "CalendarEvents")))
-                # UNSURE: Rekey — gpg kann nicht direkt mit bestehendem Session-Key
-                # ein SEIPD erzeugen; der Kotlin-Port baut das Paket manuell. Bis zur
-                # Live-Verifikation: Create-Pfad only, Update wirft klaren Fehler.
-                raise ProtonApiException(
-                    "Update-Pfad (Rekey mit Session-Key) noch nicht verifiziert — "
-                    "bis Live-Test nur Create/Delete unterstützt", -2
+                shared_algo, shared_key = cal_kr.recover_session_key(
+                    _b64d(ev["SharedKeyPacket"]),
+                    _b64d(_first_encrypted_data(ev, "SharedEvents")),
                 )
+                cal_algo, cal_key = cal_kr.recover_session_key(
+                    _b64d(ev["CalendarKeyPacket"]),
+                    _b64d(_first_encrypted_data(ev, "CalendarEvents")),
+                )
+                shared_msg = cal_kr.encrypt_with_session_key(shared_enc, cal_fpr, shared_algo, shared_key)
+                cal_msg = cal_kr.encrypt_with_session_key(cal_enc_str.encode(), cal_fpr, cal_algo, cal_key)
+                shared_kp, shared_dp = crypto.split_key_and_data_packets(shared_msg)
+                cal_kp, cal_dp = crypto.split_key_and_data_packets(cal_msg)
 
         # CHANGED: Frischen GpgKeyring erstellen — self._address_key als
         # Context Manager cleaned up nach dem ersten Use (temp dir gelöscht).
@@ -653,3 +671,17 @@ def _first_encrypted_data(ev: dict, field: str) -> str:
         if c.get("Type") in (1, 3) and c.get("Data"):
             return c["Data"]
     return ""
+
+
+def _extract_sequence(ev: dict) -> int:
+    """Extrahiert die SEQUENCE aus der SharedEvents Type=2 Card (unencrypted iCal)."""
+    for c in ev.get("SharedEvents") or []:
+        if c.get("Type") in (0, 2) and c.get("Data"):
+            text = c["Data"]
+            for line in text.replace("\r\n", "\n").split("\n"):
+                if line.upper().startswith("SEQUENCE:"):
+                    try:
+                        return int(line.split(":", 1)[1].strip())
+                    except ValueError:
+                        pass
+    return 0
