@@ -87,7 +87,7 @@ Content-Type: application/json; charset=utf-8
 
 ## Dateien
 
-- Original-APK: `/home/foxcris/workspace/vibe/analysis/samples/proton-calendar.apk`
+- Original-APK: `analysis/samples/proton-calendar.apk` (lokal, nicht im Repo)
 - Dekompiliert: `.tmp/apk/decompiled/sources/`
 - Live-Test-Skript: `.tmp/live_test_new_modules.py`
 - Referenz (Kotlin): `.tmp/final_read.py` (funktionierte am 22.12. früh)
