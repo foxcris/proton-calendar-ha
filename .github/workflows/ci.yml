@@ -23,9 +23,11 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r addon/proton-calendar/requirements.txt pytest
-      # gpg-abhängige Tests (test_crypto.py, test_merge_cards.py) benötigt
-      # eine spezifische gpg-Umgebung — laufen lokal, nicht in CI.
-      - run: python -m pytest tests/ -q --ignore=tests/test_crypto.py --ignore=tests/test_merge_cards.py -p no:cacheprovider
+      - name: Run non-gpg tests
+        run: python -m pytest tests/ -q --ignore=tests/test_crypto.py --ignore=tests/test_merge_cards.py -p no:cacheprovider
+      - name: Run gpg tests (continue on error — gpg-Version abhängig)
+        continue-on-error: true
+        run: python -m pytest tests/test_crypto.py tests/test_merge_cards.py -q -p no:cacheprovider
 
   trivy:
     runs-on: ubuntu-latest
