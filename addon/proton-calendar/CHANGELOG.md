@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4 (2026-12-24)
+
+- test: gpg-Tests bei Umgebungsproblemen überspringen
+
+
 ## 0.1.3 (2026-12-24)
 
 - ci: gpg-Tests wieder in CI (continue-on-error)

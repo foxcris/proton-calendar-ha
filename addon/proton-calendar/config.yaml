@@ -1,6 +1,6 @@
 name: "Proton Calendar"
 description: "Bidirektionaler Sync zwischen Proton Calendar und Home Assistant — alle Proton-Kalender als HA-Kalender-Entities (anzeige- und editierbar via Calendar Card Pro). E2E-verschlüsselt, Credentials bleiben lokal im Add-on."
-version: "0.1.3"
+version: "0.1.4"
 slug: "proton_calendar"
 url: "https://github.com/foxcris/proton-calendar-ha"
 arch:
