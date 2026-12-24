@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 (2026-12-24)
+
+- test: None-Rückgabe von _merge_cards als Skip behandeln
+
+
 ## 0.1.4 (2026-12-24)
 
 - test: gpg-Tests bei Umgebungsproblemen überspringen
