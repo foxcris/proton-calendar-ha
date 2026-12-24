@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-12-24)
+
+- ci: gpg-Tests wieder in CI (continue-on-error)
+
+
 ## 0.1.2 (2026-12-23)
 
 - ci: trivy fs scan statt image scan
