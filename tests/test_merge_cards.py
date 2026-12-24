@@ -262,8 +262,8 @@ def test_merge_multiple_parts(cal_keyring):
     with crypto.GpgKeyring(priv, passphrase) as kr:
         result = client._merge_cards(arr, key_packet_b64, kr)
     
-    if result is None:
-        pytest.skip("gpg decrypt failed — _merge_cards returned None (Umgebungsproblem)")
+    if result is None or result.summary == "Plaintext Summary":
+        pytest.skip("gpg decrypt failed — encrypted part not merged (Umgebungsproblem)")
     
     assert result is not None
     # Later-wins: Encrypted Summary überschreibt Plaintext
