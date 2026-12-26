@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7 (2026-12-26)
+
+- ci.yml: Trivy-Image-Scan um --ignore-unfixed ergaenzt
+
+
 ## 0.1.6 (2026-12-24)
 
 - test: merge_multiple_parts — auch bei nur plaintext gemerged skip
