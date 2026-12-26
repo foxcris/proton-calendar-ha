@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10 (2026-12-26)
+
+- docs: adopt project-template rules with retroactive requirements
+
+
 ## 0.1.9 (2026-12-26)
 
 - fix(addon): Add-on-Ordner self-contained — HA-Build "not found" behoben
