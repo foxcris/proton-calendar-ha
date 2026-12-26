@@ -4,7 +4,9 @@ set -euo pipefail
 
 OPTIONS=/data/options.json
 
-python3 - <<'PY'
+# CHANGED: the option-parsing python now execs the server itself — env vars set
+#          in the previous heredoc subprocess were lost before the server started
+exec python3 - <<'PY'
 import json, os, sys
 
 with open("/data/options.json") as f:
@@ -36,6 +38,7 @@ if not os.environ.get("API_TOKEN"):
 
 print(f"[run.sh] starting proton-calendar service on port {os.environ.get('LISTEN_PORT', '8099')}, "
       f"sync interval {os.environ.get('SYNC_INTERVAL_SECONDS', '3600')}s")
-PY
 
-exec python3 /app/server.py
+# CHANGED: replace this process with the server — options env is preserved
+os.execv(sys.executable, [sys.executable, "/app/server.py"])
+PY

@@ -115,6 +115,9 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
 - **Live verifiziert**: Event-Create — 3 Test-Events über meinen Code angelegt,
   im Proton WebBrowser korrekt decodiert (Encryption kompatibel!)
 - **Update-Pfad (Rekey)**: In Analyse — siehe `ANALYSE-UPDATE-REKEY.md`
+- **HA-Installation (0.1.10)**: Add-on-Ordner self-contained (Build-Kontext = Add-on-Ordner),
+  run.sh übergibt Options-Env per os.execv an den Server (vorher verloren — KeyError
+  PROTON_USERNAME beim Container-Start, API_TOKEN leer)
 
 ## Offene Punkte
 
