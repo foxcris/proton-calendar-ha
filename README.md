@@ -118,17 +118,21 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
 - **HA-Installation (0.1.10)**: Add-on-Ordner self-contained (Build-Kontext = Add-on-Ordner),
   run.sh übergibt Options-Env per os.execv an den Server (vorher verloren — KeyError
   PROTON_USERNAME beim Container-Start, API_TOKEN leer)
-- **Custom-Integration (0.1.1)**: Imports gegen HA 2026.12.0 verifiziert
-  (`CalendarEntityFeature` statt nicht existierendem `CalendarEntity.Feature` —
-  war bislang Import-Todesursache beim HA-Start → Config-Flow "Invalid handler specified")
+- **Custom-Component (0.1.1, 2026-12-27)**: Zwei Setup-Fehler behoben —
+  (1) `CalendarEntityFeature` statt nicht existierendem `CalendarEntity.Feature`
+  (Import-Todesursache beim HA-Start → Config-Flow "Invalid handler specified"),
+  (2) Entities werden jetzt korrekt über die Plattform-Datei `calendar.py`
+  registriert (vorher TypeError `missing async_add_entities` beim Start des
+  Config-Entry); Imports gegen HA 2026.12.0 verifiziert, 54 Unit-Tests grün.
+  Live-Verifikation in HA (Config-Entry neu laden) steht noch aus.
 
 ## Offene Punkte
 
 1. **Update-Pfad (Rekey)**: `--override-session-key` funktioniert offline perfekt,
    aber live erzeugt der Server korrupte Cards. Details in `ANALYSE-UPDATE-REKEY.md`.
    Create/Read/Delete funktionieren einwandfrei.
-2. **Custom-Integration**: `custom_components/proton_calendar/` muss noch erstellt
-   werden (Config-Flow + calendar-Entities).
+2. **Custom-Integration**: `custom_components/proton_calendar/` existiert; Setup-Fehler
+   (Plattform-Registrierung) in 0.1.1 behoben — Live-Verifikation in HA ausstehend.
 
 ## Sicherheit
 
