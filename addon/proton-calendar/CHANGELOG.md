@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.12 (2026-12-26)
+
+- fix(addon): CreateLocal-Insert auf 16 Bindings korrigiert
+
+
 ## 0.1.11 (2026-12-26)
 
 - fix(addon): run.sh übergibt Options-Env jetzt per os.execv an den Server
