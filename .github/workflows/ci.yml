@@ -45,6 +45,8 @@ jobs:
       - name: Trivy scan (CRITICAL/HIGH fail)
         run: |
           trivy fs --severity CRITICAL,HIGH --exit-code 1 --scanners vuln .
+          # CHANGED: image scan added — scan built image (OS + python packages as installed)
+          trivy image --severity CRITICAL,HIGH --exit-code 1 proton-calendar:ci
 
   build-and-push:
     needs: [pytest, trivy]
