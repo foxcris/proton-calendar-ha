@@ -12,7 +12,12 @@ import logging
 from datetime import datetime, timedelta
 
 import httpx
-from homeassistant.components.calendar import CalendarEntity, CalendarEvent
+# CHANGED: CalendarEntity.Feature does not exist — features come from CalendarEntityFeature
+from homeassistant.components.calendar import (
+    CalendarEntity,
+    CalendarEntityFeature,
+    CalendarEvent,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -74,10 +79,11 @@ class ProtonCalendarEntity(CalendarEntity):
     """Eine HA-Kalender-Entity pro Proton-Kalender (volle CRUD-Unterstützung)."""
 
     _attr_has_entity_name = True
+    # CHANGED: CalendarEntityFeature instead of nonexistent CalendarEntity.Feature
     _attr_supported_features = (
-        CalendarEntity.Feature.CREATE_EVENT
-        | CalendarEntity.Feature.UPDATE_EVENT
-        | CalendarEntity.Feature.DELETE_EVENT
+        CalendarEntityFeature.CREATE_EVENT
+        | CalendarEntityFeature.UPDATE_EVENT
+        | CalendarEntityFeature.DELETE_EVENT
     )
 
     def __init__(self, coordinator, client: httpx.AsyncClient, calendar: dict, events: list[dict]):

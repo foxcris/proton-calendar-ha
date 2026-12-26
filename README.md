@@ -118,6 +118,9 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
 - **HA-Installation (0.1.10)**: Add-on-Ordner self-contained (Build-Kontext = Add-on-Ordner),
   run.sh übergibt Options-Env per os.execv an den Server (vorher verloren — KeyError
   PROTON_USERNAME beim Container-Start, API_TOKEN leer)
+- **Custom-Integration (0.1.1)**: Imports gegen HA 2026.12.0 verifiziert
+  (`CalendarEntityFeature` statt nicht existierendem `CalendarEntity.Feature` —
+  war bislang Import-Todesursache beim HA-Start → Config-Flow "Invalid handler specified")
 
 ## Offene Punkte
 

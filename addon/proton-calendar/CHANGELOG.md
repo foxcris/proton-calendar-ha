@@ -1,5 +1,9 @@
 # Changelog
 
+## Integration 0.1.1 (2026-12-26)
+
+- fix(integration): CalendarEntity.Feature existiert nicht — Supported Features jetzt über CalendarEntityFeature (Import-Error beim HA-Start → Config-Flow "Invalid handler specified"); gegen HA 2026.12.0 verifiziert
+
 ## 0.1.12 (2026-12-26)
 
 - fix(addon): CreateLocal-Insert auf 16 Bindings korrigiert
