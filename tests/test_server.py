@@ -81,3 +81,21 @@ def test_event_window_filter(client):
         )
     evs = c.get("/api/calendars/cal-1/events", headers=AUTH, params={"start_ms": 5000, "end_ms": 9000}).json()
     assert evs == []  # Event liegt vor dem Fenster
+
+
+# Regression: CreateLocal-Insert braucht 16 Bindings für 16 Spalten (15?-Bug)
+def test_local_to_row_insert_matches_schema(tmp_path, monkeypatch):
+    monkeypatch.setenv('DATA_DIR', str(tmp_path))
+    import importlib
+    import server as srv
+    importlib.reload(srv)
+    srv.init_db()
+    from proton_calendar_sync.models import LocalEvent
+    e = LocalEvent(local_id='l1', title='t', description=None, location=None,
+                   start_ms=0, end_ms=1)
+    row = srv.local_to_row(e, 'cal1', 'uid1', 0)
+    assert len(row) == 16
+    with srv._db() as conn:
+        conn.execute(
+            'INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', row)
+        assert conn.execute('SELECT dirty FROM events WHERE local_id=?', ('l1',)).fetchone()[0] == 0

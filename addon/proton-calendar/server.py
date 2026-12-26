@@ -269,7 +269,8 @@ def sync_once() -> dict:
                     if isinstance(op, engine.CreateLocal):
                         lid = f"local-{op.event.uid}"
                         conn.execute(
-                            "INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
+                            # CHANGED: 16 placeholders — local_to_row already provides dirty (was 15? + literal 0)
+                            "INSERT OR REPLACE INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                             local_to_row(engine_event_to_local(op.event), cal.id, op.event.uid, 0),
                         )
                         conn.execute(
