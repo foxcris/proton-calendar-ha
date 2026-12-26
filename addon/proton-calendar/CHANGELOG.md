@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.13 (2026-12-26)
+
+- fix(integration): CalendarEntityFeature statt CalendarEntity.Feature
+
+
 ## Integration 0.1.1 (2026-12-26)
 
 - fix(integration): CalendarEntity.Feature existiert nicht — Supported Features jetzt über CalendarEntityFeature (Import-Error beim HA-Start → Config-Flow "Invalid handler specified"); gegen HA 2026.12.0 verifiziert
