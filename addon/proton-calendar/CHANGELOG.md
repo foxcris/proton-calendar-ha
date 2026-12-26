@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11 (2026-12-26)
+
+- fix(addon): run.sh übergibt Options-Env jetzt per os.execv an den Server
+
+
 ## 0.1.10 (2026-12-26)
 
 - fix(addon): run.sh — Options-Env ging verloren (Python-Heredoc setzte os.environ im Subprozess, der Server startete ohne PROTON_USERNAME/COOKIES und ohne API_TOKEN); Parsing-Python ersetzt sich jetzt per os.execv durch den Server
