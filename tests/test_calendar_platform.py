@@ -36,12 +36,13 @@ def ha_stubs(monkeypatch):
     ha_components_calendar = _module(
         "homeassistant.components.calendar",
         CalendarEvent=type("CalendarEvent", (), {}),
+        # HINWEIS: Features kommen aus CalendarEntityFeature (seit HA 2022.11),
+        # nicht von CalendarEntity.Feature (existiert nicht).
+        CalendarEntityFeature=SimpleNamespace(
+            CREATE_EVENT=1, UPDATE_EVENT=2, DELETE_EVENT=4
+        ),
     )
-    # CalendarEntity mit Feature-Flags (werden per | verknüpft)
     calendar_entity = type("CalendarEntity", (), {})
-    calendar_entity.Feature = SimpleNamespace(
-        CREATE_EVENT=1, UPDATE_EVENT=2, DELETE_EVENT=4
-    )
     ha_components_calendar.CalendarEntity = calendar_entity
 
     config_entries = _module(
