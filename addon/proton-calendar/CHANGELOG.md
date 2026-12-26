@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9 (2026-12-26)
+
+- fix(addon): Add-on-Ordner self-contained — HA-Build "not found" behoben
+
+
 ## 0.1.8 (2026-12-26)
 
 - fix(addon): Add-on-Ordner self-contained — proton_calendar_sync in den Add-on-Ordner verschoben, Dockerfile-COPY-Pfade relativiert (HA-Supervisor baut mit Kontext = Add-on-Ordner; Installation schlug mit "not found" fehl)
