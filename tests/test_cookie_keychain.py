@@ -14,6 +14,7 @@ from proton_calendar_sync.client import ProtonApiException
 # --- bcrypt_b64encode ---
 
 
+# REQ-003
 def test_bcrypt_b64encode_known_vector():
     """Bekannter Vektor: bcrypt-base64 von 16 Bytes."""
     data = bytes(range(16))
@@ -25,10 +26,12 @@ def test_bcrypt_b64encode_known_vector():
         assert c in keychain.B64_ALPHABET
 
 
+# REQ-003
 def test_bcrypt_b64encode_empty():
     assert keychain.bcrypt_b64encode(b"") == ""
 
 
+# REQ-003
 def test_bcrypt_b64encode_single_byte():
     result = keychain.bcrypt_b64encode(b"\x00")
     assert len(result) == 2
@@ -38,6 +41,7 @@ def test_bcrypt_b64encode_single_byte():
 # --- derive_mailbox_password ---
 
 
+# REQ-003
 def test_derive_mailbox_password_deterministic():
     """Gleiche Input → gleiche Output (bcrypt ist deterministisch mit festem Salt)."""
     # Ein bekannter Salt (Standard-Base64, 16 Bytes)
@@ -49,6 +53,7 @@ def test_derive_mailbox_password_deterministic():
     assert len(pw1) == 31  # bcrypt-Hash ist 60 chars, [-31:] → 31 chars
 
 
+# REQ-003
 def test_derive_mailbox_password_different_salt():
     salt1 = base64.standard_b64encode(bytes(range(16))).decode()
     salt2 = base64.standard_b64encode(bytes(range(16, 32))).decode()
@@ -57,6 +62,7 @@ def test_derive_mailbox_password_different_salt():
     assert pw1 != pw2
 
 
+# REQ-003
 def test_derive_mailbox_password_different_password():
     salt = base64.standard_b64encode(bytes(range(16))).decode()
     pw1 = keychain.derive_mailbox_password("password1", salt)
@@ -73,6 +79,7 @@ def _make_refresh_cookie(uid: str) -> str:
     return urllib.parse.quote(json.dumps(data))
 
 
+# REQ-002
 def test_cookie_session_extracts_uid():
     cookies = {
         "AUTH-uid": "some-auth-value",
@@ -82,12 +89,14 @@ def test_cookie_session_extracts_uid():
     assert session.uid == "test-uid-123"
 
 
+# REQ-002
 def test_cookie_session_no_refresh_cookie_raises():
     cookies = {"AUTH-uid": "some-auth-value"}
     with pytest.raises(ProtonApiException, match="No REFRESH- cookie"):
         CookieSession(cookies)
 
 
+# REQ-002
 def test_cookie_session_cookie_header():
     cookies = {
         "AUTH-uid": "auth-value",
@@ -99,6 +108,7 @@ def test_cookie_session_cookie_header():
     assert "REFRESH-uid=" in header
 
 
+# REQ-002
 def test_cookie_session_properties():
     cookies = {"REFRESH-uid": _make_refresh_cookie("uid-456")}
     session = CookieSession(cookies, mailbox_password="test-pw")
@@ -112,6 +122,7 @@ def test_cookie_session_properties():
 # --- seipd_total ---
 
 
+# REQ-004
 def test_seipd_total_short_form():
     from proton_calendar_sync.crypto import seipd_total
     # New-format packet, length < 192: 0xD2 0x05 ... → total = 2 + 5 = 7
@@ -119,6 +130,7 @@ def test_seipd_total_short_form():
     assert seipd_total(data) == 7
 
 
+# REQ-004
 def test_seipd_total_two_byte_form():
     from proton_calendar_sync.crypto import seipd_total
     # New-format, length 192-223: 0xD2 0xC0 0x00 → 3 + ((0xC0-192)<<8) + 0 + 192
@@ -127,6 +139,7 @@ def test_seipd_total_two_byte_form():
     assert seipd_total(data) == 195
 
 
+# REQ-004
 def test_seipd_total_five_byte_form():
     from proton_calendar_sync.crypto import seipd_total
     # New-format, length >= 255: 0xD2 0xFF <4-byte-length>
@@ -135,6 +148,7 @@ def test_seipd_total_five_byte_form():
     assert seipd_total(data) == 262
 
 
+# REQ-004
 def test_seipd_total_not_seipd():
     from proton_calendar_sync.crypto import seipd_total
     # Nicht SEIPD (erstes Byte != 0xD2) → ganze Länge
@@ -142,6 +156,7 @@ def test_seipd_total_not_seipd():
     assert seipd_total(data) == 4
 
 
+# REQ-004
 def test_seipd_total_empty():
     from proton_calendar_sync.crypto import seipd_total
     assert seipd_total(b"") == 0

@@ -13,6 +13,15 @@ permissions:
   packages: write
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ruff lint
+        run: |
+          pipx install ruff
+          ruff check .
+
   pytest:
     runs-on: ubuntu-latest
     steps:

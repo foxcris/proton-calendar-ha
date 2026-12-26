@@ -22,7 +22,6 @@ from proton_calendar_sync import srp
 from proton_calendar_sync.client import (
     ProtonAuthClient,
     ProtonCalendarClient,
-    ProtonApiException,
     totp_code,
 )
 

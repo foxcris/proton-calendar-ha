@@ -22,7 +22,7 @@ def keyring():
     tmp = tempfile.TemporaryDirectory(prefix="pcls-test-gpg-")
     env_home = tmp.name
     passphrase = "test-passphrase-123"
-    batch = f"""
+    batch = """
 %no-protection
 Key-Type: eddsa
 Key-Curve: ed25519
@@ -56,12 +56,13 @@ Expire-Date: 0
         env={"GNUPGHOME": env_home, "PATH": "/usr/bin:/bin"},
         capture_output=True,
     ).stdout.decode()
-    fingerprint = next(l.split(":")[9] for l in fpr.splitlines() if l.startswith("fpr:"))
+    fingerprint = next(line.split(":")[9] for line in fpr.splitlines() if line.startswith("fpr:"))
     yield crypto.GpgKeyring.__new__(crypto.GpgKeyring), priv, pub, fingerprint, passphrase, env_home
     tmp.cleanup()
 
 
 @gpg
+# REQ-004
 def test_encrypt_split_decrypt_roundtrip(keyring):
     _, priv, pub, fpr, passphrase, _ = keyring
     plaintext = b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n"
@@ -107,6 +108,7 @@ def test_encrypt_split_decrypt_roundtrip(keyring):
 
 
 @gpg
+# REQ-004
 def test_sign_detached_verify(keyring):
     _, priv, pub, fpr, passphrase, _ = keyring
     with crypto.GpgKeyring(priv, passphrase) as kr:

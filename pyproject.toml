@@ -11,6 +11,7 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
+    "ruff>=0.8",
 ]
 
 [tool.pytest.ini_options]
@@ -27,3 +28,10 @@ build-backend = "setuptools.build_meta"
 packages = ["proton_calendar_sync"]
 # CHANGED: lib moved into add-on folder
 package-dir = {"" = "addon/proton-calendar"}
+
+[tool.ruff]
+# Pinned core rule set so the CI lint job stays stable across ruff releases.
+line-length = 100
+
+[tool.ruff.lint]
+select = ['E4', 'E7', 'E9', 'F']

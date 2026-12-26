@@ -65,16 +65,16 @@ def _extract_clearsign(clearsign: str) -> str:
     """Base64-Payload aus clearsigned PGP-Block extrahieren."""
     lines = clearsign.splitlines()
     start = next(
-        (i for i, l in enumerate(lines) if l == "-----BEGIN PGP SIGNATURE-----"),
+        (i for i, line in enumerate(lines) if line == "-----BEGIN PGP SIGNATURE-----"),
         len(lines),
     )
     body = [
-        l
-        for l in lines[:start]
-        if l.strip()
-        and not l.startswith("-----")
-        and not l.startswith("Hash:")
-        and not l.startswith("Comment:")
+        line
+        for line in lines[:start]
+        if line.strip()
+        and not line.startswith("-----")
+        and not line.startswith("Hash:")
+        and not line.startswith("Comment:")
     ]
     return "".join(body)
 

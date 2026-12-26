@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from proton_calendar_sync.models import LocalEvent, ProtonEvent
+from proton_calendar_sync.models import LocalEvent, ProtonEvent, SyncMapping
 
 
 class Side(Enum):
@@ -95,7 +95,6 @@ def plan_sync(
     mappings: dict[str, SyncMapping],
 ) -> SyncPlan:
     """Erzeugt den Sync-Plan aus Remote-Events, lokalen Events und bestehenden Mappings."""
-    remote_by_uid = {e.uid: e for e in remote_events}
     local_by_id = {e.local_id: e for e in local_events if e.local_id is not None}
     mapped_local_ids = {m.local_id for m in mappings.values()}
 

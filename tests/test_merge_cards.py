@@ -26,7 +26,7 @@ def cal_keyring():
     tmp = tempfile.TemporaryDirectory(prefix="pcls-test-cal-")
     env_home = tmp.name
     passphrase = "test-cal-passphrase"
-    batch = f"""
+    batch = """
 %no-protection
 Key-Type: eddsa
 Key-Curve: ed25519
@@ -59,7 +59,7 @@ Expire-Date: 0
         env={"GNUPGHOME": env_home, "PATH": "/usr/bin:/bin"},
         capture_output=True,
     ).stdout.decode()
-    fingerprint = next(l.split(":")[9] for l in fpr.splitlines() if l.startswith("fpr:"))
+    fingerprint = next(line.split(":")[9] for line in fpr.splitlines() if line.startswith("fpr:"))
     yield priv, pub, fingerprint, passphrase
     tmp.cleanup()
 
@@ -95,6 +95,7 @@ def _make_client() -> ProtonCalendarClient:
 
 
 @gpg
+# REQ-005
 def test_plaintext_type2(cal_keyring):
     """Type 2: Unverschlüsselter iCal-Text."""
     priv, pub, fpr, passphrase = cal_keyring
@@ -119,6 +120,7 @@ def test_plaintext_type2(cal_keyring):
 
 
 @gpg
+# REQ-005
 def test_encrypted_standard_layout(cal_keyring):
     """Type 3 mit Standard-Layout: Blob1 funktioniert (wie WebClient)."""
     priv, pub, fpr, passphrase = cal_keyring
@@ -152,6 +154,7 @@ def test_encrypted_standard_layout(cal_keyring):
 
 
 @gpg
+# REQ-005
 def test_encrypted_nonstandard_layout(cal_keyring):
     """Type 3 mit Non-Standard-Layout: Blob2 nötig (zusätzliche Bytes am Ende).
 
@@ -192,6 +195,7 @@ def test_encrypted_nonstandard_layout(cal_keyring):
 
 
 @gpg
+# REQ-005
 def test_corrupted_both_fail(cal_keyring):
     """Korruptes Event: Beide Ansätze schlagen fehl → None."""
     priv, pub, fpr, passphrase = cal_keyring
@@ -210,6 +214,7 @@ def test_corrupted_both_fail(cal_keyring):
 
 
 @gpg
+# REQ-005
 def test_missing_key_packet(cal_keyring):
     """Type 3 ohne KeyPacket → übersprungen."""
     priv, pub, fpr, passphrase = cal_keyring
@@ -224,6 +229,7 @@ def test_missing_key_packet(cal_keyring):
 
 
 @gpg
+# REQ-005
 def test_merge_multiple_parts(cal_keyring):
     """Mehrere Parts: Type 2 (Plaintext) + Type 3 (Encrypted) → later-wins merge."""
     priv, pub, fpr, passphrase = cal_keyring

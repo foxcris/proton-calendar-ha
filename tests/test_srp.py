@@ -21,6 +21,7 @@ EXPECTED_CLIENT_PROOF = "cgjjefW4R9TkxuGsWSkyAmHdSrFbu68/Zgn6WfHKhZBK6E8JewdLpwT
 EXPECTED_SERVER_PROOF = "C2eZIapNutVVWqLUsMxDij/ToCSdnG0JJCiyX9DU6rDXDgUJPU1YlktgESy4UIe1gmUl3Uztrf1C4C3G9dK4iDqK4PZ84q2OabcqMlpJ2UjrrIijDOvpGe/ClvLdhlobLFvbLv/EpGkPK4SivqdVYTngJUNSjFgxnmc1NmsxYF8UR17QylrYqV0ne2rbSZvi3Z0x0lwAM0Iw+OsaWVDEWbbYp/OTKtQLbUEOSbyduNLO0C24m/leBQ6pMV91V6b6DuOGZAp5MfSK7BycIghpthDc5dgfpqyX66yKIufS3kVpg/mOsmU2gbPvdtPoO+By0suY7BBX12pqr5O+mlYJwA=="
 
 
+# REQ-001
 def test_hash_password_v3_matches_go_srp():
     salt = base64.b64decode(SALT)
     modulus = base64.b64decode(MODULUS)
@@ -28,6 +29,7 @@ def test_hash_password_v3_matches_go_srp():
     assert base64.b64encode(x).decode() == EXPECTED_HASHED_PASSWORD
 
 
+# REQ-001
 def test_srp_proofs_match_go_srp():
     client_secret = int.from_bytes(b"\x42" * 256, "big")
     proofs = srp.generate_proofs(
@@ -43,6 +45,7 @@ def test_srp_proofs_match_go_srp():
     assert base64.b64encode(proofs.expected_server_proof).decode() == EXPECTED_SERVER_PROOF
 
 
+# REQ-001
 def test_expand_hash_deterministic_256_bytes():
     h1 = srp.expand_hash(b"\x01\x02\x03")
     h2 = srp.expand_hash(b"\x01\x02\x03")
@@ -50,6 +53,7 @@ def test_expand_hash_deterministic_256_bytes():
     assert h1 == h2
 
 
+# REQ-001
 def test_normalize_password_over_72_bytes():
     import hashlib
 

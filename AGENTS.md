@@ -1,35 +1,165 @@
 # AGENTS.md — proton-calendar-ha
 
-## HA-Add-on-Pflichten (bei JEDER Add-on-Änderung)
+Diese Datei gilt für alle Agenten und Mitwirkenden in diesem Projekt.
+Sie ist abgeleitet aus dem Projekt-Template (`project-template`) und
+wird pro Projekt angepasst, ohne die Kernregeln zu entfernen.
 
-1. **README.md** (Root) aktualisieren — Verifikationsstatus, offene Punkte
-2. **CHANGELOG.md** (`addon/proton-calendar/`) — neuer Eintrag mit Version + Datum
-3. **config.yaml** — `version` bei Behavioral Changes erhöhen
+## 1. Anforderungen (Pflicht vor Umsetzung)
 
-## Secrets — NIEMALS in Logs/Outputs
+- Jede funktionale oder nicht-funktionale Anforderung bekommt eine
+  stabile ID (`REQ-###`) und wird in `docs/requirements.md` gepflegt:
+  Status, Titel, Beschreibung, Quelle, zugehörige Tests.
+- Neue Features **ohne REQ-Eintrag** werden nicht umgesetzt — zuerst
+  dokumentieren, dann bauen. Änderungen an Anforderungen werden im
+  requirements-Dokument nachgezogen (kein stillschweigendes Umdeuten).
+- Jede Anforderung hat mindestens einen Test; die Zuordnung steht in
+  `docs/requirements.md` (Spalte „Abgedeckt durch") und im Test selbst
+  (Kommentar `# REQ-###`).
 
-- Keine Credentials/Tokens/Cookies/TOTP in Exception-Messages oder Logs
-- Exception-Messages: nur HTTP-Status + API-Code, NIEMALS `resp.text`
-- Live-Tests: nur Längen/Counts/Booleans, nie Werte
+## 2. Testfälle und Anforderungsabdeckung
 
-## Coding-Regeln
+- Alle Tests unter `tests/`, ausführbar mit `python -m pytest tests/ -q`.
+- Der Meta-Test `tests/test_requirements_coverage.py` erzwingt, dass
+  jede `REQ-###` aus `docs/requirements.md` in `tests/` referenziert
+  wird. Er ist niemals zu deaktivieren oder zu löschen.
+- Test-IDs (`TEST-###`) werden im Test-Kommentar und im Testplan
+  (`docs/test-plan.md`) gepflegt.
+- Releases folgen SemVer, werden getaggt und im `CHANGELOG.md`
+  (Keep-a-Changelog-Format) geführt.
 
-- **Minimal-invasiv:** Nur betroffene Stellen ändern, Struktur/Namen beibehalten
-- **Markierung:** `# CHANGED: <was und warum>` bei jeder Änderung
-- **Sprache:** Englisch in Code, Deutsch in Konversation
-- **Style:** 4 Leerzeichen, Single Quotes, Semikolons (TS/JS)
+## 3. Datenschutz und Verschlüsselung („Herr der eigenen Daten")
 
-## Projekt-Fakten
+- Datenminimierung: nur speichern, was der Zweck zwingend braucht;
+  Löschkonzept für personenbezogene Daten dokumentieren
+  (`docs/data-protection.md`).
+- Secrets niemals in Code, Logs, Issues oder Doku — ausschließlich
+  über Environment-Variablen oder den vereinbarten Secret-Speicher.
+- Exception-Messages und Logs: keine Werte von Tokens, Cookies,
+  Passphrases oder personenbezogene Daten — nur Statuscodes und
+  abgeleitete Fakten (Länge, gesetzt/nicht gesetzt).
+- Verschlüsselung: Transportverschlüsselung immer (TLS), sensible
+  Daten at-rest verschlüsselt; Details in `docs/data-protection.md`.
 
-- **Login:** `login.py` mit `curl-cffi` (`impersonate='chrome'`) — alter SRP/httpx-Flow verboten (CAPTCHA 9001)
-- **TOTP:** Single-use (30s) — bei `TotpReuse` (Code 8002) auf nächstes Fenster warten
-- **Event-Decodierung:** Blob1 (Standard) → Blob2 (Fallback), `errors='replace'`
-- **Update-Pfad (Rekey):** Offen — siehe `ANALYSE-UPDATE-REKEY.md`
-- **Tests:** `python -m pytest tests/ -q` (47 Tests)
-- **Repo:** `foxcris/proton-calendar-ha`, Branch `master`
+## 4. Coding-Regeln
 
-## Globale Regeln (aus ~/.vibe/AGENTS.md)
+- Englisch in Code, Bezeichnern und Code-Kommentaren; Konversations-
+  sprache (Commits-Body, Doku-Diskussion) bleibt Deutsch.
+- 4 Leerzeichen, Single Quotes, strikte Typen wo die Sprache es hergibt.
+- Minimal-invasiv bei bestehendem Code: Nur betroffene Stellen ändern,
+  Struktur und Namen beibehalten; jede Änderung an bestehenden Dateien
+  mit `# CHANGED: <was und warum>` markieren.
+- `try/catch` für asynchrone Operationen und externe APIs; keine
+  blockierenden Aufrufe im Main-Thread.
+- Unsicherheiten im Code als `UNSURE:`-Kommentar an der Stelle
+  markieren, nicht verschweigen.
 
-- **Ehrlichkeit:** Keine Halluzinationen — Unsicheres als `[UNSURE:]` markieren
-- **Freigabe:** Vor Fixes/Config-Änderungen Plan als Klartext zeigen + Freigabe abwarten
-- **Prüfen heißt prüfen:** „prüfe" = nur untersuchen + Befund, keine Fixes
+## 5. Sicherheit
+
+- Verboten: `eval()`, `new Function()`, `innerHTML` mit ungeprüften
+  Inhalten, SQL ohne Prepared Statements.
+- Abhängigkeiten aktuell halten; veraltete oder nicht gepflegte
+  Libraries im Review ansprechen.
+- Keine hartcodierten Secrets — Umgebungsvariablen nutzen.
+
+## 6. Build-Pipeline
+
+- `.github/workflows/ci.yml` führt Tests und Trivy-Scans aus
+  (Dateisystem + Image, CRITICAL/HIGH = Pipeline-Fail).
+- Die Pipeline ist Vorbedingung für Merge auf den Default-Branch.
+- Neue Abhängigkeiten erzeugen einen Pipeline-Lauf — deren
+  Sicherheitsergebnis ist vor dem Merge zu prüfen.
+
+## 7. Commits
+
+- Subject: `<scope>: <kurz, imperativ>` — kein Punkt am Ende.
+- Body: Zusammenfassung (was + warum), dann Detail-Bullets.
+- Footer immer: `Generated by Mistral Vibe.` +
+  `Co-Authored-By: Mistral Vibe <vibe@mistral.ai>`.
+- Nie direkt auf den Default-Branch pushen, wenn ein PR vorgesehen
+  ist; Force-Push nur mit ausdrücklicher Freigabe.
+
+## 8. Agent-Arbeitsweise
+
+- „Prüfen heißt prüfen": Aufforderungen wie „prüfe", „checke" oder
+  „warum funktioniert X nicht?" bedeuten nur untersuchen und den
+  Befund samt Lösungsvorschlag berichten — keine Fixes, keine
+  Config-, Playbook- oder Deploy-Änderungen ohne Freigabe.
+- Freigabe vor Umsetzung: Vor jedem Fix und jeder Änderung den Plan
+  als Klartext zeigen (was, warum, betroffene Stellen) und die
+  ausdrückliche Freigabe abwarten — auch bei offensichtlichen
+  Lösungen.
+- Handeln statt spekulieren: Tatsächliche Dateien, Logs und Checks
+  auslesen, nicht über vermuteten Inhalt hinweg argumentieren.
+- Schreiboperationen nur im Projekt-Working-Directory; temporäre
+  Dateien in lokalem tmp/ anlegen und zeitnah löschen.
+- Bei einem Secret-Leak (Ausgabe eines Werts in Logs oder
+  Transkript): sofort melden, betroffene Secrets rotieren, Vorfall
+  dokumentieren.
+
+## 9. KI-Code und Supply Chain
+
+- Package-Namen aus KI-Vorschlägen sind vor der Installation gegen
+  die Registry zu verifizieren (Schutz vor Slopsquatting); neue
+  Abhängigkeiten nur mit Begründung (REQ-Bezug, Pflege-Status) und
+  Pipeline-Ergebnis aufnehmen.
+- KI-generierte Codeblöcke werden vor dem Merge vollständig reviewt
+  wie fremder Beiträge-Code — das Review wird nie wegen KI-Ursprung
+  ausgesetzt; die Review-Verantwortung trägt der mergeende Mensch.
+- Keine Secrets, personenbezogenen Daten oder lizenzfremde fremde
+  Codebestandteile in Prompts oder an KI-Dienste übermitteln.
+
+## 10. Branches und Tags
+
+- Default-Branch `master` ist geschützt: keine direkten Commits,
+  keine Force-Pushes; Änderungen nur über PR + Review.
+- Feature-/Task-Branches: `feat/<kurz>` oder `fix/<kurz>`,
+  kurzlebig; nach erfolgreichem Merge remote und lokal löschen.
+- Merge ohne eigenen Kommentar-Commit (Standard-Merge des PR-Tools).
+- Tags: `vMAJOR.MINOR.PATCH` (SemVer), annotierte Tags
+  (`git tag -a vX.Y.Z`), nur von Maintainern; ein Release-Tag
+  verweist auf einen Commit, dessen CHANGELOG-Eintrag existiert.
+
+## 11. Agenten-Orchestrierung
+
+- Bei umfangreichen oder parallelisierbaren Aufgaben arbeitet der
+  steuernde Agent (Master) mit untergeordneten Agenten: Er zerlegt
+  die Arbeit (Analyse, Design, Implementierung, Tests, Review) und
+  verteilt sie gezielt; einzelne große Änderungen durch einen
+  Agenten ohne Kontrolle sind zu vermeiden.
+- Jedes Teilergebnis wird vor der Übernahme vom Master verifiziert:
+  - Tests grün (`python -m pytest tests/ -q`), Lint unauffällig
+  - Umsetzung entspricht den Anforderungen (REQ-IDs) und den Regeln
+    dieser Datei (insbesondere Abschnitte 3–5 und 9)
+  - Diff minimal-invasiv, CHANGED-Marker gesetzt, keine Secrets
+- Delegation überträgt keine Verantwortung: Der Master bleibt für
+  das Gesamtergebnis verantwortlich; die Freigabe-Pflicht gegenüber
+  dem Nutzer (Abschnitt 8) bleibt unberührt.
+- Regelverstoß in einem Teilergebnis = Zurückweisen mit Begründung,
+  nicht stillschweigend korrigieren.
+
+## 12. Issue-Bearbeitung
+
+- Neue Issues werden initial vom Agenten geprüft: Entspricht der
+  Inhalt dem Projektscope (Zugehörigkeit zum Projekt, REQ-Bezug)?
+  Das Prüfergebnis wird im Issue dokumentiert (Kommentar oder Label).
+- Innerhalb des Scopes: Der Agent erarbeitet einen Umsetzungs-
+  vorschlag (betroffene Stellen, Vorgehen, REQ-Zuordnung, Testplan)
+  und legt ihn zur Freigabe vor — die Umsetzung beginnt erst nach
+  ausdrücklicher Freigabe (Abschnitt 8).
+- Außerhalb des Scopes: Keine Umsetzung; Begründung im Issue
+  hinterlegen und ggf. benennen, wo das Thema hingehört.
+- Unklare Issues: Rückfrage im Issue stellen statt zu raten; der
+  Vorschlag folgt, sobald die Frage beantwortet ist.
+- Die Umsetzung erfolgt auf einem Feature-Branch (Abschnitt 10);
+  Commits und PR referenzieren die Issue-Nummer (`fixes #N`).
+- Keine Secrets oder personenbezogenen Daten aus Issues in Prompts
+  oder an externe Dienste weitergeben (Abschnitt 9).
+
+## 13. HA-Add-on-Pflichten (projektspezifisch)
+
+Bei JEDER Add-on-Änderung:
+1. README.md (Root) aktualisieren — Verifikationsstatus, offene Punkte
+2. CHANGELOG.md (`addon/proton-calendar/`) — neuer Eintrag mit
+   Version + Datum
+3. config.yaml — `version` bei Behavioral Changes erhöhen
+   (Release-Bump läuft zusätzlich automatisiert in CI)

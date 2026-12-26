@@ -24,8 +24,8 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel
 
-from proton_calendar_sync import engine, srp
-from proton_calendar_sync.client import ProtonAuthClient, ProtonCalendarClient, ProtonApiException, totp_code
+from proton_calendar_sync import engine
+from proton_calendar_sync.client import ProtonCalendarClient, ProtonApiException
 from proton_calendar_sync.models import LocalEvent, ProtonEvent, SyncMapping
 
 log = logging.getLogger("proton-calendar")

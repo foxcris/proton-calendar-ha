@@ -2,7 +2,6 @@
 
 import os
 import sys
-import tempfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -33,12 +32,14 @@ def client(tmp_path, monkeypatch):
 AUTH = {"Authorization": "Bearer test-token-123"}
 
 
+# REQ-011
 def test_health_requires_auth(client):
     c, _ = client
     assert c.get("/api/health").status_code == 401
     assert c.get("/api/health", headers=AUTH).status_code == 200
 
 
+# REQ-010 / REQ-012
 def test_calendars_and_events_crud(client):
     c, srv = client
     with srv._db() as conn:
@@ -70,6 +71,7 @@ def test_calendars_and_events_crud(client):
         assert conn.execute("SELECT COUNT(*) c FROM events WHERE local_id=?", (lid,)).fetchone()["c"] == 0
 
 
+# REQ-010
 def test_event_window_filter(client):
     c, srv = client
     with srv._db() as conn:

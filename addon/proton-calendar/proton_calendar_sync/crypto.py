@@ -181,8 +181,6 @@ class GpgKeyring:
         neu generiert, sondern aus dem vorhandenen Event übernommen.
         Liefert PKESK ‖ SEIPD (kombiniert), wie ``encrypt_to_packets``.
         """
-        algo_names = {7: "AES128", 8: "AES192", 9: "AES256"}
-        algo_name = algo_names.get(algo, str(algo))
         key_hex = session_key.hex()
         r = self._run(
             [
@@ -221,7 +219,6 @@ def _packet_header_len(message: bytes) -> int:
     if b0 & 0x80 == 0:
         raise CryptoError("ungültiger Paket-Header (kein high bit)")
     if b0 & 0x40:  # new format
-        tag = b0 & 0x3F
         len_byte = message[1]
         if len_byte < 192:
             return 2 + len_byte
@@ -231,7 +228,6 @@ def _packet_header_len(message: bytes) -> int:
             return 6 + int.from_bytes(message[2:6], "big")
         raise CryptoError("partielle Paketlänge nicht erwartet")
     # old format
-    tag = (b0 >> 2) & 0x0F
     ltype = b0 & 0x03
     if ltype == 0:
         return 2 + message[1]

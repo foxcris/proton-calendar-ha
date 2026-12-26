@@ -1,7 +1,5 @@
 """Tests für ical.py (VEVENT-Roundtrip) und engine.py — portiert aus den Kotlin-Tests."""
 
-import pytest
-
 from proton_calendar_sync import ical
 from proton_calendar_sync.engine import (
     CreateLocal,
@@ -45,22 +43,26 @@ def _local(lid, modified=1000, title="Event"):
 # --- engine tests ---
 
 
+# REQ-007
 def test_remote_new_without_mapping_creates_local():
     plan = plan_sync([_proton("a")], [], {})
     assert isinstance(plan.operations[0], CreateLocal)
 
 
+# REQ-007
 def test_local_new_without_mapping_creates_remote():
     plan = plan_sync([], [_local(1)], {})
     assert isinstance(plan.operations[0], CreateRemote)
 
 
+# REQ-007
 def test_tombstone_deletes_local():
     m = SyncMapping("a", "1", 1000, 1000)
     plan = plan_sync([_proton("a", modified=2000, deleted=True)], [_local(1)], {"a": m})
     assert isinstance(plan.operations[0], DeleteLocal)
 
 
+# REQ-007
 def test_local_deleted_with_mapping_deletes_remote():
     m = SyncMapping("a", "1", 1000, 1000)
     # local event gone, mapping still present
@@ -68,6 +70,7 @@ def test_local_deleted_with_mapping_deletes_remote():
     assert isinstance(plan.operations[0], DeleteRemote)
 
 
+# REQ-007
 def test_remote_newer_updates_local():
     m = SyncMapping("a", "1", 1000, 1000)
     plan = plan_sync([_proton("a", modified=2000, summary="Neu")], [_local(1)], {"a": m})
@@ -75,6 +78,7 @@ def test_remote_newer_updates_local():
     assert isinstance(op, UpdateLocal) and op.event.summary == "Neu"
 
 
+# REQ-007
 def test_local_newer_updates_remote():
     m = SyncMapping("a", "1", 1000, 1000)
     plan = plan_sync([_proton("a", modified=1000)], [_local(1, modified=2000, title="Lokal neu")], {"a": m})
@@ -82,6 +86,7 @@ def test_local_newer_updates_remote():
     assert isinstance(op, UpdateRemote) and op.event.title == "Lokal neu"
 
 
+# REQ-007
 def test_conflict_last_write_wins_remote_on_tie():
     m = SyncMapping("a", "1", 1000, 1000)
     plan = plan_sync([_proton("a", modified=2000, summary="R")], [_local(1, modified=2000, title="L")], {"a": m})
@@ -89,6 +94,7 @@ def test_conflict_last_write_wins_remote_on_tie():
     assert isinstance(op, UpdateLocal)  # Gleichstand → REMOTE
 
 
+# REQ-007
 def test_conflict_local_wins_when_newer():
     m = SyncMapping("a", "1", 1000, 1000)
     plan = plan_sync([_proton("a", modified=2000, summary="R")], [_local(1, modified=3000, title="L")], {"a": m})
@@ -96,25 +102,28 @@ def test_conflict_local_wins_when_newer():
     assert isinstance(op, UpdateRemote)
 
 
+# REQ-007
 def test_no_changes_no_ops():
     m = SyncMapping("a", "1", 1000, 1000)
     plan = plan_sync([_proton("a", modified=1000)], [_local(1, modified=1000)], {"a": m})
     assert plan.operations == []
 
 
+# REQ-007
 def test_resolve_conflict_directly():
     r = _proton("x", modified=5)
-    l = _local(1, modified=5)
-    assert resolve_conflict(r, l) == Side.REMOTE
+    local = _local(1, modified=5)
+    assert resolve_conflict(r, local) == Side.REMOTE
     assert resolve_conflict(r, _local(1, modified=6)) == Side.LOCAL
 
 
+# REQ-007
 def test_event_differs_ignores_list_order():
     r = _proton("x", summary="Event")
     r.reminders_minutes = [15, 60]
-    l = _local(1)
-    l.reminders_minutes = [60, 15]
-    assert not event_differs(r, l)
+    local = _local(1)
+    local.reminders_minutes = [60, 15]
+    assert not event_differs(r, local)
 
 
 # --- ical roundtrip tests ---
@@ -137,6 +146,7 @@ def _sample_event_kwargs():
     )
 
 
+# REQ-006
 def test_ical_roundtrip_full_event():
     kw = _sample_event_kwargs()
     text = ical.to_vevent_string(**kw)
@@ -154,6 +164,7 @@ def test_ical_roundtrip_full_event():
     assert parsed.availability == 1  # TRANSPARENT → FREE
 
 
+# REQ-006
 def test_ical_roundtrip_all_day():
     kw = _sample_event_kwargs()
     # all-day: DTSTART/DTEND als DATE (UTC-Mitternacht) serialisiert — 2026-01-06/07 UTC
@@ -165,6 +176,7 @@ def test_ical_roundtrip_all_day():
     assert parsed.availability == 0
 
 
+# REQ-006
 def test_ical_parse_trigger():
     assert ical.parse_trigger("-PT15M") == -15
     assert ical.parse_trigger("-P1D") == -1440
@@ -172,13 +184,15 @@ def test_ical_parse_trigger():
     assert ical.parse_trigger("-PT1H30M") == -90
 
 
+# REQ-006
 def test_ical_unfold_and_escapes():
     # RFC 5545: Fortsetzungszeile beginnt mit Leerzeichen — wird beim Unfolding entfernt
     text = "BEGIN:VEVENT\r\nSUMMARY: Lange Über\r\n schreibung\r\nEND:VEVENT\r\n"
     lines = ical.unfold(text)
-    assert any("Lange Überschreibung" in l for l in lines)
+    assert any("Lange Überschreibung" in line for line in lines)
 
 
+# REQ-006
 def test_shared_signed_string_contains_sequence():
     kw = _sample_event_kwargs()
     text = ical.to_shared_signed_string(
@@ -191,6 +205,7 @@ def test_shared_signed_string_contains_sequence():
     assert parsed.recurrence_rule == kw["recurrence_rule"]
 
 
+# REQ-005
 def test_calendar_card_strings():
     signed, encrypted = ical.to_calendar_card_strings(uid="u1", modified_ms=1000, availability=1)
     assert "TRANSP:TRANSPARENT" in signed
