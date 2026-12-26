@@ -8,12 +8,12 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY addon/proton-calendar/requirements.txt .
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY proton_calendar_sync /app/proton_calendar_sync
-COPY addon/proton-calendar/server.py /app/server.py
-COPY addon/proton-calendar/run.sh /run.sh
+COPY server.py /app/server.py
+COPY run.sh /run.sh
 RUN chmod 0755 /run.sh
 
 EXPOSE 8099

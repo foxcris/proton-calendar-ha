@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 (2026-12-26)
+
+- fix(addon): Add-on-Ordner self-contained — proton_calendar_sync in den Add-on-Ordner verschoben, Dockerfile-COPY-Pfade relativiert (HA-Supervisor baut mit Kontext = Add-on-Ordner; Installation schlug mit "not found" fehl)
+
 ## 0.1.7 (2026-12-26)
 
 - ci.yml: Trivy-Image-Scan um --ignore-unfixed ergaenzt

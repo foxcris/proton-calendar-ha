@@ -17,7 +17,7 @@ custom_components/proton_calendar   (dünne HA-Integration, Config-Flow)
 addon/proton-calendar (Add-on, host_network)  ── E2E (OpenPGP/gpg) ──▶  Proton API
         │  SQLite-Store /data + Sync-Loop (Default 1 h, Last-Write-Wins, Tombstones)
         ▼
-proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core)
+proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core, liegt in addon/proton-calendar/)
     login.py (curl-cffi Login, CAPTCHA-Bypass via TLS-Impersonation)
     srp.py · auth.py · crypto.py (gpg) · keychain.py (Key-Chain)
     ical.py (VEVENT roundtrip) · engine.py (bidirektionaler Sync) · client.py
@@ -27,8 +27,7 @@ proton_calendar_sync/  (reine Sync-Logik — Port des Kotlin :core)
 
 | Pfad | Inhalt |
 |---|---|
-| `proton_calendar_sync/` | Reine Sync-Logik (Python-Port des Kotlin `:core`), unit-getestet |
-| `addon/proton-calendar/` | HA-Add-on: Dockerfile, config.yaml, server.py (REST+Sync), run.sh |
+| `addon/proton-calendar/` | HA-Add-on (self-contained): Dockerfile, config.yaml, server.py (REST+Sync), run.sh, `proton_calendar_sync/` (Sync-Logik) |
 | `custom_components/proton_calendar/` | HA-Custom-Integration (Config-Flow, calendar-Entities mit CRUD) |
 | `tests/` | pytest (47 Tests: SRP-KAT, iCal-Roundtrip, Engine, Crypto, Merge-Cards) |
 

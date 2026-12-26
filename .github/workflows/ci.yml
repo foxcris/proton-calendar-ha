@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build add-on image
-        run: docker build -t proton-calendar:ci -f addon/proton-calendar/Dockerfile . --build-arg APT_BUST=$(date +%F)
+        run: docker build -t proton-calendar:ci -f addon/proton-calendar/Dockerfile addon/proton-calendar --build-arg APT_BUST=$(date +%F)
       - name: Install trivy via apt
         run: |
           sudo mkdir -p /etc/apt/keyrings
@@ -67,7 +67,7 @@ jobs:
       - name: Build and push image
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: addon/proton-calendar
           file: addon/proton-calendar/Dockerfile
           push: true
           tags: |

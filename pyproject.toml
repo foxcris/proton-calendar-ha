@@ -16,6 +16,8 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+# CHANGED: lib moved into add-on folder — pytest from repo root needs it on sys.path
+pythonpath = ["addon/proton-calendar"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -23,3 +25,5 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["proton_calendar_sync"]
+# CHANGED: lib moved into add-on folder
+package-dir = {"" = "addon/proton-calendar"}
