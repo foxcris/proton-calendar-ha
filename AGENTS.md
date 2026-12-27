@@ -155,11 +155,28 @@ wird pro Projekt angepasst, ohne die Kernregeln zu entfernen.
 - Keine Secrets oder personenbezogenen Daten aus Issues in Prompts
   oder an externe Dienste weitergeben (Abschnitt 9).
 
-## 13. HA-Add-on-Pflichten (projektspezifisch)
+## 13. Release-Pflichten je Komponente (projektspezifisch)
 
-Bei JEDER Add-on-Änderung:
+Das Projekt hat zwei Komponenten mit getrennten Versionen (SemVer,
+unabhängig voneinander):
+
+- **Add-on** (`addon/proton-calendar/`)
+- **HACS-Custom-Component** (`custom_components/proton_calendar/`)
+
+Bei JEDER Änderung an einer der beiden gilt:
+
 1. README.md (Root) aktualisieren — Verifikationsstatus, offene Punkte
-2. CHANGELOG.md (`addon/proton-calendar/`) — neuer Eintrag mit
-   Version + Datum
-3. config.yaml — `version` bei Behavioral Changes erhöhen
-   (Release-Bump läuft zusätzlich automatisiert in CI)
+2. Changelog-Eintrag mit Version + Datum:
+   - Add-on: `addon/proton-calendar/CHANGELOG.md`
+     (wird automatisiert von der CI gepflegt, s. REQ-016)
+   - HACS-Komponente: `CHANGELOG.md` (Root), Einträge mit Scope
+     `fix(hacs):` / `feat(hacs):` gekennzeichnet
+3. Versionsbump bei Behavioral Changes:
+   - Add-on: `version` in `addon/proton-calendar/config.yaml`
+     (Release-Bump läuft zusätzlich automatisiert in CI)
+   - HACS-Komponente: `version` in
+     `custom_components/proton_calendar/manifest.json` (manuell;
+     Release erfolgt per Git-Tag, HACS liest die Version daraus)
+4. REST-Vertrag betreffende Änderungen (Endpoints, Payload-Formate)
+   betreffen beide Komponenten: Kompatibilität beider Seiten prüfen
+   und in beiden Changelogs erwähnen.

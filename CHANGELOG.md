@@ -18,3 +18,13 @@ automatisiert von der CI gepflegt.)
   umgestellt
 - Lint-Job (ruff, gepinnte Kernregeln) in der CI
 - Client-Write-Pfad-Tests (upsert create, delete_event)
+
+### Fixed
+
+- fix(hacs): Plattform-Registrierung der Custom-Component korrigiert —
+  die `async_setup_entry` der Komponente erwartete fälschlich
+  `async_add_entities` (TypeError `missing 1 required positional
+  argument` beim Setup in HA); die Entity-Registrierung liegt jetzt in
+  `calendar.py` (Plattform-Ebene). Custom-Component-Version: 0.1.1
+  (unveröffentlicht); Unit-Tests für die Plattform-Registrierung
+  ergänzt (`tests/test_calendar_platform.py`).

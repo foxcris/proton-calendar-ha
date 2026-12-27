@@ -20,7 +20,6 @@ from homeassistant.components.calendar import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -32,15 +31,17 @@ SCAN_INTERVAL = timedelta(minutes=5)
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    # CHANGED: Signatur auf (hass, entry) korrigiert — HA ruft die Komponenten-
+    # async_setup_entry ohne async_add_entities auf; Entities registriert jetzt
+    # calendar.py (Plattform-Ebene).
+    hass: HomeAssistant, entry: ConfigEntry
 ) -> None:
-    """Config-Entry einrichten: Coordinator + eine Entity pro Proton-Kalender."""
+    """Config-Entry einrichten: Client + Coordinator vorbereiten."""
     url = entry.data[CONF_ADDON_URL]
     token = entry.data[CONF_API_TOKEN]
     client = httpx.AsyncClient(
         base_url=url, headers={"Authorization": f"Bearer {token}"}, timeout=30
     )
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = client
 
     async def _fetch() -> list[dict]:
         try:
@@ -60,11 +61,10 @@ async def async_setup_entry(
     )
     await coordinator.async_config_entry_first_refresh()
 
-    entities = [
-        ProtonCalendarEntity(coordinator, client, item["calendar"], item["events"])
-        for item in coordinator.data
-    ]
-    async_add_entities(entities)
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
+        "client": client,
+        "coordinator": coordinator,
+    }
 
     # Service-Handler für Event-Änderungen (create/update/delete) registrieren
     async def handle_create(call) -> None:
