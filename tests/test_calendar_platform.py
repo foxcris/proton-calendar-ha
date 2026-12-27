@@ -8,6 +8,8 @@ werden minimale Stubs ersetzt — getestet wird nur die Registrierungslogik.
 """
 
 import asyncio
+import dataclasses
+import datetime as dt
 import os
 import sys
 import types
@@ -79,11 +81,24 @@ def ha_stubs(monkeypatch):
     # homeassistant-Basispakete
     ha = _module("homeassistant")
     components = _module("homeassistant.components")
+    # HINWEIS: Echte Dataclass — die Integration ruft dataclasses.fields()
+    # darauf auf (Feld-Filter gegen HA-Versionsdrift, REQ-022). all_day ist
+    # seit HA 2026.12 kein Feld mehr (TypeError beim Entity-Add).
+    @dataclasses.dataclass
+    class _StubCalendarEvent:
+        start: object
+        end: object
+        summary: str | None = None
+        description: str | None = None
+        location: str | None = None
+        uid: str = ""
+        rrule: str | None = None
+
+    # HINWEIS: Features kommen aus CalendarEntityFeature (seit HA 2022.11),
+    # nicht von CalendarEntity.Feature (existiert nicht).
     ha_components_calendar = _module(
         "homeassistant.components.calendar",
-        CalendarEvent=type("CalendarEvent", (), {}),
-        # HINWEIS: Features kommen aus CalendarEntityFeature (seit HA 2022.11),
-        # nicht von CalendarEntity.Feature (existiert nicht).
+        CalendarEvent=_StubCalendarEvent,
         CalendarEntityFeature=SimpleNamespace(
             CREATE_EVENT=1, UPDATE_EVENT=2, DELETE_EVENT=4
         ),
@@ -110,7 +125,7 @@ def ha_stubs(monkeypatch):
     )
 
     util = _module("homeassistant.util")
-    util_dt = _module("homeassistant.util.dt")
+    util_dt = _module("homeassistant.util.dt", UTC=dt.timezone.utc)
 
     modules = {
         "httpx": httpx,
@@ -297,3 +312,67 @@ async def test_component_setup_forwards_platforms(ha_stubs):
 
     src = inspect.getsource(async_setup_entry)
     assert 'async_forward_entry_setups' in src
+
+
+async def test_to_calendar_event_timed(ha_stubs):
+    """REQ-022: Termin-Event → datetime-Start/Ende, kein all_day-Argument."""
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    entity = ProtonCalendarEntity(
+        _FakeCoordinator([]), object(), {"calendar_id": "c1", "name": "X"}, []
+    )
+    ev = entity._to_calendar_event({
+        "uid": "u1", "title": "Termin", "description": None, "location": None,
+        "start_ms": 1767225600000, "end_ms": 1767229200000,
+        "all_day": False, "recurrence_rule": None,
+    })
+    assert ev.summary == "Termin"
+    assert isinstance(ev.start, dt.datetime)
+    assert isinstance(ev.end, dt.datetime)
+    assert ev.start.utcoffset() == dt.timedelta(0)
+
+
+async def test_to_calendar_event_all_day(ha_stubs):
+    """REQ-022: All-Day-Event → date-Start/Ende (kein all_day-Argument)."""
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    entity = ProtonCalendarEntity(
+        _FakeCoordinator([]), object(), {"calendar_id": "c1", "name": "X"}, []
+    )
+    ev = entity._to_calendar_event({
+        "uid": "u2", "title": "Ganztag", "description": None, "location": None,
+        "start_ms": 1767225600000, "end_ms": 1767312000000,
+        "all_day": True, "recurrence_rule": "FREQ=WEEKLY",
+    })
+    assert isinstance(ev.start, dt.date) and not isinstance(ev.start, dt.datetime)
+    assert isinstance(ev.end, dt.date) and not isinstance(ev.end, dt.datetime)
+    assert ev.rrule == "FREQ=WEEKLY"
+
+
+async def test_to_calendar_event_filters_unknown_fields(ha_stubs):
+    """REQ-022: Felder, die die HA-Dataclass nicht kennt, werden gefiltert."""
+    import custom_components.proton_calendar as integration_mod
+
+    @dataclasses.dataclass
+    class _NarrowEvent:
+        start: object
+        end: object
+        summary: str | None = None
+
+    monkey = pytest.MonkeyPatch()
+    monkey.setattr(integration_mod, "CalendarEvent", _NarrowEvent)
+    try:
+        from custom_components.proton_calendar import ProtonCalendarEntity
+
+        entity = ProtonCalendarEntity(
+            _FakeCoordinator([]), object(), {"calendar_id": "c1", "name": "X"}, []
+        )
+        ev = entity._to_calendar_event({
+            "uid": "u3", "title": "X", "description": None, "location": None,
+            "start_ms": 1767225600000, "end_ms": 1767229200000,
+            "all_day": False, "recurrence_rule": "FREQ=DAILY",
+        })
+        assert ev.summary == "X"
+        assert not hasattr(ev, "rrule")
+    finally:
+        monkey.undo()

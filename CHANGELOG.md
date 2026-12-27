@@ -30,6 +30,16 @@ automatisiert von der CI gepflegt.)
 
 ### Fixed
 
+- fix(hacs): CalendarEvent-Kompatibilität mit HA 2026.12 (REQ-022) —
+  `CalendarEvent` nimmt kein `all_day`-Argument mehr (TypeError beim
+  Entity-Add → Kalender mit Events erschienen als `unavailable`); die
+  Konstruktion ist jetzt feldbasiert: All-Day-Events über date- statt
+  datetime-Werte, unbekannte Felder werden gefiltert.
+  Custom-Component-Version: 0.1.4 (unveröffentlicht)
+- fix(addon): Kalendername aus Members[] lesen (REQ-023) — fehlt das
+  `Name`-Feld am Proton-Calendar-Objekt, wird der Anzeigename aus dem
+  Member-Objekt nachgeladen (sonst erschienen die Calendar-IDs als
+  „verschlüsselt" wirkende Entity-Namen)
 - fix(hacs): Plattform-Forwarding ergänzt (REQ-021) — das Component-Setup
   leitet jetzt an die Calendar-Plattform weiter
   (`async_forward_entry_setups`); ohne diesen Aufruf lud HA `calendar.py`
