@@ -125,6 +125,10 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
   registriert (vorher TypeError `missing async_add_entities` beim Start des
   Config-Entry); Imports gegen HA 2026.12.0 verifiziert, 54 Unit-Tests grün.
   Live-Verifikation in HA (Config-Entry neu laden) steht noch aus.
+- **Custom-Component (0.1.2, 2026-12-27)**: Dynamische Calendar-Entities
+  (REQ-019) — neue/entfernte Proton-Kalender werden automatisch
+  nachgezogen (Coordinator-Listener), kein manueller Reload mehr nötig;
+  56 Unit-Tests grün. Live-Verifikation in HA ausstehend.
 
 ## Offene Punkte
 

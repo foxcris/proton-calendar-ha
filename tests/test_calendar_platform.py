@@ -1,11 +1,13 @@
 """Unit-Test für die Calendar-Plattform-Registrierung (REQ-Test für den Fix:
 Plattform-async_setup_entry erhält async_add_entities und registriert eine
-Entity pro Proton-Kalender).
+Entity pro Proton-Kalender; REQ-019: dynamisches Nachziehen/Entfernen von
+Entities per Coordinator-Listener).
 
 homeassistant.* und httpx sind in der Test-Umgebung nicht installiert und
 werden minimale Stubs ersetzt — getestet wird nur die Registrierungslogik.
 """
 
+import asyncio
 import os
 import sys
 import types
@@ -22,6 +24,50 @@ def _module(name: str, **attrs) -> types.ModuleType:
     for key, value in attrs.items():
         setattr(mod, key, value)
     return mod
+
+
+class _StubRemove:
+    """Basis für den CalendarEntity-Stub: async_remove nachbilden (REQ-019).
+
+    Klassenattribut statt __init__: ProtonCalendarEntity ruft kein
+    super().__init__() auf (in HA üblich).
+    """
+
+    removed = False
+
+    async def async_remove(self):
+        self.removed = True
+
+
+class _FakeHass:
+    """Minimaler hass: async_create_task sammelt Tasks zum Abwarten."""
+
+    def __init__(self):
+        self.tasks = []
+
+    def async_create_task(self, coro):
+        task = asyncio.get_running_loop().create_task(coro)
+        self.tasks.append(task)
+        return task
+
+
+class _FakeCoordinator:
+    """Minimaler DataUpdateCoordinator-Ersatz: Listener-Registrierung."""
+
+    def __init__(self, data, hass=None):
+        self.data = data
+        self.hass = hass if hass is not None else _FakeHass()
+        self.listeners = []
+
+    def async_add_listener(self, callback):
+        self.listeners.append(callback)
+        return lambda: self.listeners.remove(callback)
+
+    def fire_refresh(self, data):
+        """Refresh simulieren: Daten setzen und alle Listener aufrufen."""
+        self.data = data
+        for callback in list(self.listeners):
+            callback()
 
 
 @pytest.fixture()
@@ -42,8 +88,7 @@ def ha_stubs(monkeypatch):
             CREATE_EVENT=1, UPDATE_EVENT=2, DELETE_EVENT=4
         ),
     )
-    calendar_entity = type("CalendarEntity", (), {})
-    ha_components_calendar.CalendarEntity = calendar_entity
+    ha_components_calendar.CalendarEntity = type("CalendarEntity", (_StubRemove,), {})
 
     config_entries = _module(
         "homeassistant.config_entries", ConfigEntry=type("ConfigEntry", (), {})
@@ -90,14 +135,15 @@ def ha_stubs(monkeypatch):
     return calendar_platform
 
 
-async def test_async_setup_entry_registers_one_entity_per_calendar(ha_stubs):
-    """Eine Entity pro Proton-Kalender, Registrierung via async_add_entities."""
-    coordinator = SimpleNamespace(
-        data=[
-            {"calendar": {"calendar_id": "cal1", "name": "Privat"}, "events": []},
-            {"calendar": {"calendar_id": "cal2", "name": "Familie"}, "events": []},
-        ]
-    )
+def _calendar_item(cal_id: str, name: str) -> dict:
+    return {"calendar": {"calendar_id": cal_id, "name": name}, "events": []}
+
+
+def _setup(ha_stubs, coordinator):
+    """Plattform-Setup mit Test-Harness ausführen, Entities zurückgeben."""
+    # HINWEIS: der Coordinator trägt sein eigenes Fake-hass (coordinator.hass) —
+    # genau dieses wird für async_create_task benutzt, also hier verwenden.
+    hass_obj = coordinator.hass
     hass = SimpleNamespace(
         data={
             "proton_calendar": {
@@ -105,7 +151,13 @@ async def test_async_setup_entry_registers_one_entity_per_calendar(ha_stubs):
             }
         }
     )
-    entry = SimpleNamespace(entry_id="entry-1", data={})
+    unloaded = []
+    entry = SimpleNamespace(
+        entry_id="entry-1",
+        data={},
+        # HINWEIS: async_on_unload registriert Aufräumarbeiten (hier: loggen)
+        async_on_unload=lambda callback: unloaded.append(callback),
+    )
 
     registered = []
 
@@ -114,11 +166,29 @@ async def test_async_setup_entry_registers_one_entity_per_calendar(ha_stubs):
     def async_add_entities(entities):
         registered.extend(entities)
 
-    await ha_stubs.async_setup_entry(hass, entry, async_add_entities)
+    return hass, entry, hass_obj, registered, async_add_entities, unloaded
+
+
+async def test_async_setup_entry_registers_one_entity_per_calendar(ha_stubs):
+    """Eine Entity pro Proton-Kalender, Registrierung via async_add_entities."""
+    coordinator = _FakeCoordinator(
+        [
+            _calendar_item("cal1", "Privat"),
+            _calendar_item("cal2", "Familie"),
+        ]
+    )
+    hass, entry, hass_obj, registered, add_entities, unloaded = _setup(
+        ha_stubs, coordinator
+    )
+
+    await ha_stubs.async_setup_entry(hass, entry, add_entities)
 
     assert [e._attr_unique_id for e in registered] == ["proton_cal1", "proton_cal2"]
     assert [e._attr_name for e in registered] == ["Privat", "Familie"]
     assert registered[0]._calendar["calendar_id"] == "cal1"
+    # Listener registriert (REQ-019) und über async_on_unload aufgeräumt
+    assert len(coordinator.listeners) == 1
+    assert len(unloaded) == 1
 
 
 async def test_component_async_setup_entry_signature(ha_stubs):
@@ -130,3 +200,50 @@ async def test_component_async_setup_entry_signature(ha_stubs):
 
     params = list(inspect.signature(async_setup_entry).parameters)
     assert params == ["hass", "entry"]
+
+
+async def test_listener_adds_new_calendar_entity(ha_stubs):
+    """REQ-019: Neuer Kalender im Refresh → Entity wird nachregistriert."""
+    coordinator = _FakeCoordinator(
+        [
+            _calendar_item("cal1", "Privat"),
+            _calendar_item("cal2", "Familie"),
+        ]
+    )
+    hass, entry, hass_obj, registered, add_entities, _ = _setup(ha_stubs, coordinator)
+
+    await ha_stubs.async_setup_entry(hass, entry, add_entities)
+    assert len(registered) == 2
+
+    coordinator.fire_refresh(
+        [
+            _calendar_item("cal1", "Privat"),
+            _calendar_item("cal2", "Familie"),
+            _calendar_item("cal3", "Neu"),
+        ]
+    )
+
+    assert len(registered) == 3
+    assert registered[-1]._attr_unique_id == "proton_cal3"
+    assert registered[-1]._attr_name == "Neu"
+
+
+async def test_listener_removes_deleted_calendar_entity(ha_stubs):
+    """REQ-019: Verschwindet ein Kalender, wird seine Entity entfernt."""
+    coordinator = _FakeCoordinator(
+        [
+            _calendar_item("cal1", "Privat"),
+            _calendar_item("cal2", "Familie"),
+        ]
+    )
+    hass, entry, hass_obj, registered, add_entities, _ = _setup(ha_stubs, coordinator)
+
+    await ha_stubs.async_setup_entry(hass, entry, add_entities)
+    assert len(registered) == 2
+
+    coordinator.fire_refresh([_calendar_item("cal1", "Privat")])
+    # async_remove läuft als Task — abwarten
+    await asyncio.gather(*hass_obj.tasks)
+
+    assert registered[0].removed is False
+    assert registered[1].removed is True
