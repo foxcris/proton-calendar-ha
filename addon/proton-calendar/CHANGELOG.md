@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.14 (2026-12-27)
+
+- Merge pull request #2 from foxcris/fix/ci-pytest-asyncio
+
+
 ## 0.1.13 (2026-12-26)
 
 - fix(integration): CalendarEntityFeature statt CalendarEntity.Feature
