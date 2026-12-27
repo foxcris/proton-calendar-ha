@@ -30,6 +30,11 @@ automatisiert von der CI gepflegt.)
 
 ### Fixed
 
+- fix(addon): Session-Refresh bei 401 (REQ-024) — der Cookie-Auth-Pfad
+  im Calendar-Client wirft bei 401 jetzt vorher einmalig einen
+  Cookie-Refresh (`/auth/refresh`, rotierte Cookies) und wiederholt
+  den Request; behebt den Sync-401 nach ~1 h Session-Lebensdauer
+  (bisher nur per Add-on-Restart zu beheben)
 - fix(hacs): CalendarEvent-Kompatibilität mit HA 2026.12 (REQ-022) —
   `CalendarEvent` nimmt kein `all_day`-Argument mehr (TypeError beim
   Entity-Add → Kalender mit Events erschienen als `unavailable`); die
