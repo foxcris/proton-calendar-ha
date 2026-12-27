@@ -18,6 +18,11 @@ automatisiert von der CI gepflegt.)
   umgestellt
 - Lint-Job (ruff, gepinnte Kernregeln) in der CI
 - Client-Write-Pfad-Tests (upsert create, delete_event)
+- feat(hacs): Calendar-Entities dynamisch nachregistrieren (REQ-019) —
+  ein Coordinator-Listener gleicht nach jedem Refresh die Proton-
+  Kalenderliste mit den registrierten Entities ab: neue Kalender
+  erscheinen ohne Reload, entfernte Kalender löschen ihre Entity.
+  Custom-Component-Version: 0.1.2 (unveröffentlicht)
 
 ### Fixed
 
