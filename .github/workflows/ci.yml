@@ -129,3 +129,27 @@ jobs:
           git add "$FILE" addon/proton-calendar/CHANGELOG.md
           git commit -m "chore(addon): Version auf $NEW erhoeht + CHANGELOG [ci skip]"
           git push
+
+  release-hacs:
+    # CHANGED: Release-Job für die HACS-Custom-Component — HACS liest die
+    # Version aus GitHub-Releases; ohne Release zeigt es nur Commit-SHAs.
+    needs: [pytest, lint, trivy]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release for manifest version (if tag missing)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILE=custom_components/proton_calendar/manifest.json
+          VER=$(python3 -c "import json; print(json.load(open('$FILE'))['version'])")
+          TAG="v$VER"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG"; then
+            echo "Tag $TAG existiert bereits — kein Release noetig"
+          else
+            git tag "$TAG"
+            git push origin "$TAG"
+            gh release create "$TAG" --title "$TAG" --generate-notes
+            echo "Release $TAG erstellt (manifest: $VER)"
+          fi

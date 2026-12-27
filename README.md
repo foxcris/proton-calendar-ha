@@ -155,6 +155,8 @@ GitHub Actions (`/.github/workflows/ci.yml`):
 - **trivy** — Security-Scan (CRITICAL/HIGH = fail)
 - **build-and-push** — Docker Image nach ghcr.io
 - **bump-addon-version** — Version in `config.yaml` + CHANGELOG
+- **release-hacs** — Tag `v<manifest.version>` + GitHub-Release für die
+  Custom-Component (HACS liest die Version aus Releases)
 
 Trigger: Push auf `master` + wöchentlich (Mo 06:00 UTC).
 Dependabot: wöchentliche Updates für Docker, pip, GitHub-Actions.
