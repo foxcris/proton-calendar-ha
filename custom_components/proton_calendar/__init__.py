@@ -8,6 +8,7 @@ des Add-ons gelesen/geschrieben; das Add-on synchronisiert bidirektional
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from datetime import datetime, timedelta
 
@@ -133,17 +134,25 @@ class ProtonCalendarEntity(CalendarEntity):
                 self._events = item["events"]
 
     def _to_calendar_event(self, e: dict) -> CalendarEvent:
+        # CHANGED: HA 2026.12 kennt kein all_day-Argument mehr (TypeError beim
+        # Entity-Add → Entity unavailable). All-day zeigt sich über date- statt
+        # datetime-Werte; unbekannte Felder werden gegen dataclasses.fields
+        # gefiltert (robust gegen HA-Versionsdrift).
         start = datetime.fromtimestamp(e["start_ms"] / 1000, dt_util.UTC)
         end = datetime.fromtimestamp(e["end_ms"] / 1000, dt_util.UTC)
+        all_day = bool(e.get("all_day", False))
+        candidates = {
+            "uid": e.get("uid") or "",
+            "summary": e["title"],
+            "description": e.get("description"),
+            "location": e.get("location"),
+            "start": start.date() if all_day else start,
+            "end": end.date() if all_day else end,
+            "rrule": e.get("recurrence_rule"),
+        }
+        field_names = {f.name for f in dataclasses.fields(CalendarEvent)}
         return CalendarEvent(
-            uid=e.get("uid") or "",
-            summary=e["title"],
-            description=e.get("description"),
-            location=e.get("location"),
-            start=start,
-            end=end,
-            all_day=e.get("all_day", False),
-            rrule=e.get("recurrence_rule"),
+            **{k: v for k, v in candidates.items() if k in field_names and v is not None}
         )
 
     async def async_get_events(

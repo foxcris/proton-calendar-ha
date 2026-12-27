@@ -24,6 +24,8 @@ zugeordneten Test; die Tests referenzieren ihre REQ-ID im Kommentar
 | REQ-012 | Lokale Persistenz | SQLite-Store unter `/data` für Events und Sync-Mappings. | umgesetzt | `test_calendars_and_events_crud` |
 | REQ-019 | Dynamische Calendar-Entities | Coordinator-Listener gleicht nach jedem Refresh die Proton-Kalenderliste mit den registrierten Entities ab: neue Kalender erscheinen ohne Reload, entfernte Kalender löschen ihre Entity (Cleanup via `entry.async_on_unload`). | umgesetzt | `test_listener_adds_new_calendar_entity`, `test_listener_removes_deleted_calendar_entity` |
 | REQ-021 | Plattform-Forwarding + Unload-Cleanup | Component-Setup leitet an die Calendar-Plattform weiter (`async_forward_entry_setups`, sonst lädt HA `calendar.py` nie); `async_unload_entry` entlädt die Plattform und schließt den HTTP-Client. | umgesetzt | `test_async_unload_entry_closes_client`, `test_component_setup_forwards_platforms` |
+| REQ-022 | CalendarEvent-Kompatibilität HA 2026.12 | `CalendarEvent` kennt kein `all_day`-Argument mehr (TypeError beim Entity-Add → Entity unavailable); Konstruktion feldbasiert: All-Day-Events über date- statt datetime-Werte, unbekannte Felder werden gegen `dataclasses.fields` gefiltert. | umgesetzt | `test_to_calendar_event_timed`, `test_to_calendar_event_all_day`, `test_to_calendar_event_filters_unknown_fields` |
+| REQ-023 | Kalendername aus Members[] | Fehlt das `Name`-Feld am Proton-Calendar-Objekt, wird der Anzeigename aus `GET calendar/v1/{id}/members` (`Members[].Name`) gelesen; Fallback bleibt die Calendar-ID. | umgesetzt | `test_name_from_members_when_calendar_has_no_name`, `test_name_falls_back_to_id_when_no_member_name`, `test_name_from_calendar_object_preferred` |
 
 ## Nicht testbare Anforderungen
 

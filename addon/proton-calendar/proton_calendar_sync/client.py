@@ -398,10 +398,26 @@ class ProtonCalendarClient:
 
     def list_calendars(self) -> list[ProtonCalendar]:
         arr = self._request("GET", "calendar/v1").get("Calendars", [])
-        return [
-            ProtonCalendar(id=c["ID"], name=c.get("Name", c["ID"]), color=_parse_color(c.get("Color")))
-            for c in arr
-        ]
+        out = []
+        for c in arr:
+            # CHANGED: Name kann am Calendar-Objekt fehlen — der Anzeigename
+            # steht je Member (GET calendar/v1/{id}/members, wie ensure_calendar_key);
+            # Fallback bleibt die ID.
+            name = c.get("Name") or None
+            if not name:
+                try:
+                    members = self._request(
+                        "GET", f"calendar/v1/{c['ID']}/members"
+                    ).get("Members", [])
+                    name = next(
+                        (m.get("Name") for m in members if m.get("Name")), None
+                    )
+                except ProtonApiException:
+                    name = None
+            out.append(
+                ProtonCalendar(id=c["ID"], name=name or c["ID"], color=_parse_color(c.get("Color")))
+            )
+        return out
 
     def list_events(self, calendar_id: str) -> list[ProtonEvent]:
         arr = self._request("GET", f"calendar/v1/{calendar_id}/events").get("Events", [])

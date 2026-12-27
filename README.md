@@ -135,6 +135,14 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
   laufendem Coordinator); `async_unload_entry` + `services.yaml`
   ergänzt; 58 Unit-Tests grün. Live-Verifikation nach HACS-Update +
   HA-Neustart ausstehend.
+- **Custom-Component (0.1.4) + Add-on, 2026-12-27**: Zwei Live-Befunde
+  behoben — (1) `CalendarEvent(all_day=…)` wirft seit HA 2026.12 einen
+  TypeError → Kalender mit Events erschienen als `unavailable`; jetzt
+  feldbasierte Konstruktion (All-Day über date-Werte, Feldfilter).
+  (2) Kalendernamen fehlten (Entities zeigten die Calendar-ID) — der
+  Client liest den Namen jetzt aus `Members[]`. 64 Unit-Tests grün.
+  Live-Verifikation nach HACS-Update 0.1.4 + Add-on-Image-Update +
+  HA-Neustart ausstehend.
 
 ## Offene Punkte
 
