@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.17 (2026-12-27)
+
+- Merge pull request #5 from foxcris/fix/hacs-platform-forwarding
+
+
 ## 0.1.16 (2026-12-27)
 
 - Merge pull request #4 from foxcris/feat/hacs-release-automation
