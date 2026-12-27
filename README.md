@@ -141,16 +141,23 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
   feldbasierte Konstruktion (All-Day über date-Werte, Feldfilter).
   (2) Kalendernamen fehlten (Entities zeigten die Calendar-ID) — der
   Client liest den Namen jetzt aus `Members[]`. 64 Unit-Tests grün.
-  Live-Verifikation nach HACS-Update 0.1.4 + Add-on-Image-Update +
-  HA-Neustart ausstehend.
+- **Live verifiziert (2026-12-27, HA 2026.12.3 + Add-on 0.1.16)**: Beide
+  Proton-Kalender erscheinen mit echten Namen („My calendar",
+  „Zweiter Kalender"), verfügbar und mit Termine (6 Events, Klartext,
+  vollständiger Datenpfad HA ↔ Add-on-API geprüft); Sync login ok.
+  Offen: Session-Refresh (Sync fällt nach ~1 h auf 401).
 
 ## Offene Punkte
 
 1. **Update-Pfad (Rekey)**: `--override-session-key` funktioniert offline perfekt,
    aber live erzeugt der Server korrupte Cards. Details in `ANALYSE-UPDATE-REKEY.md`.
    Create/Read/Delete funktionieren einwandfrei.
-2. **Custom-Integration**: `custom_components/proton_calendar/` existiert; Setup-Fehler
-   (Plattform-Registrierung) in 0.1.1 behoben — Live-Verifikation in HA ausstehend.
+2. **Custom-Integration**: Live verifiziert (2026-12-27) — Entities mit echten
+   Namen und Terminen; Setup-Registrierung in 0.1.1–0.1.4 behoben
+   (Plattform-Forwarding, dynamische Entities, CalendarEvent-Kompatibilität).
+3. **Session-Refresh (Sync-401)**: Die Proton-Session hält nur ~1 h — danach
+   schlägt der stündliche Sync mit 401 fehl bis zum nächsten Add-on-Restart.
+   Analyse/Umsetzung offen.
 
 ## Sicherheit
 
