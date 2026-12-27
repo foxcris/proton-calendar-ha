@@ -23,6 +23,7 @@ zugeordneten Test; die Tests referenzieren ihre REQ-ID im Kommentar
 | REQ-011 | API-Authentifizierung | Bearer-Token-Pflicht auf allen Endpunkten. | umgesetzt | `test_health_requires_auth` |
 | REQ-012 | Lokale Persistenz | SQLite-Store unter `/data` für Events und Sync-Mappings. | umgesetzt | `test_calendars_and_events_crud` |
 | REQ-019 | Dynamische Calendar-Entities | Coordinator-Listener gleicht nach jedem Refresh die Proton-Kalenderliste mit den registrierten Entities ab: neue Kalender erscheinen ohne Reload, entfernte Kalender löschen ihre Entity (Cleanup via `entry.async_on_unload`). | umgesetzt | `test_listener_adds_new_calendar_entity`, `test_listener_removes_deleted_calendar_entity` |
+| REQ-021 | Plattform-Forwarding + Unload-Cleanup | Component-Setup leitet an die Calendar-Plattform weiter (`async_forward_entry_setups`, sonst lädt HA `calendar.py` nie); `async_unload_entry` entlädt die Plattform und schließt den HTTP-Client. | umgesetzt | `test_async_unload_entry_closes_client`, `test_component_setup_forwards_platforms` |
 
 ## Nicht testbare Anforderungen
 

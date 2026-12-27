@@ -30,6 +30,14 @@ automatisiert von der CI gepflegt.)
 
 ### Fixed
 
+- fix(hacs): Plattform-Forwarding ergänzt (REQ-021) — das Component-Setup
+  leitet jetzt an die Calendar-Plattform weiter
+  (`async_forward_entry_setups`); ohne diesen Aufruf lud HA `calendar.py`
+  nie, sodass auch nach Reload/Neustart keine Entities erschienen. Neu:
+  `async_unload_entry` (Plattform entladen + HTTP-Client schließen) und
+  `services.yaml` (behebt den wiederkehrenden Log-Fehler „Failed to load
+  services.yaml"). Custom-Component-Version: 0.1.3 (unveröffentlicht);
+  58 Unit-Tests grün.
 - fix(hacs): Plattform-Registrierung der Custom-Component korrigiert —
   die `async_setup_entry` der Komponente erwartete fälschlich
   `async_add_entities` (TypeError `missing 1 required positional

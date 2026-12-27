@@ -1,0 +1,3 @@
+sync:
+  name: Sync
+  description: Löst eine sofortige Synchronisation mit Proton Calendar aus.

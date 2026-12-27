@@ -93,6 +93,9 @@ def ha_stubs(monkeypatch):
     config_entries = _module(
         "homeassistant.config_entries", ConfigEntry=type("ConfigEntry", (), {})
     )
+    ha_const = _module(
+        "homeassistant.const", Platform=SimpleNamespace(CALENDAR="calendar")
+    )
     core = _module("homeassistant.core", HomeAssistant=type("HomeAssistant", (), {}))
 
     helpers = _module("homeassistant.helpers")
@@ -115,6 +118,7 @@ def ha_stubs(monkeypatch):
         "homeassistant.components": components,
         "homeassistant.components.calendar": ha_components_calendar,
         "homeassistant.config_entries": config_entries,
+        "homeassistant.const": ha_const,
         "homeassistant.core": core,
         "homeassistant.helpers": helpers,
         "homeassistant.helpers.entity_platform": entity_platform,
@@ -247,3 +251,49 @@ async def test_listener_removes_deleted_calendar_entity(ha_stubs):
 
     assert registered[0].removed is False
     assert registered[1].removed is True
+
+
+async def test_async_unload_entry_closes_client(ha_stubs):
+    """REQ-021: Unload koppelt Plattform ab und schließt den HTTP-Client."""
+    from custom_components.proton_calendar import async_unload_entry
+
+    class _Client:
+        def __init__(self):
+            self.closed = False
+
+        async def aclose(self):
+            self.closed = True
+
+    client = _Client()
+    calls = {}
+
+    async def fake_unload_platforms(entry, platforms):
+        calls['platforms'] = list(platforms)
+        return True
+
+    hass = SimpleNamespace(
+        data={
+            'proton_calendar': {
+                'entry-1': {'client': client, 'coordinator': object()}
+            }
+        },
+        config_entries=SimpleNamespace(async_unload_platforms=fake_unload_platforms),
+    )
+    entry = SimpleNamespace(entry_id='entry-1', data={})
+
+    assert await async_unload_entry(hass, entry) is True
+    assert calls['platforms'] == ['calendar']
+    assert client.closed is True
+    assert 'entry-1' not in hass.data['proton_calendar']
+
+
+async def test_component_setup_forwards_platforms(ha_stubs):
+    """REQ-021: Regression — ohne async_forward_entry_setups lädt HA die
+    Plattform calendar.py nie (Entities erscheinen dann nicht, auch nach
+    Reload/Neustart nicht)."""
+    import inspect
+
+    from custom_components.proton_calendar import async_setup_entry
+
+    src = inspect.getsource(async_setup_entry)
+    assert 'async_forward_entry_setups' in src

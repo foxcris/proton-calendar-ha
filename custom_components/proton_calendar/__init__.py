@@ -19,6 +19,8 @@ from homeassistant.components.calendar import (
     CalendarEvent,
 )
 from homeassistant.config_entries import ConfigEntry
+# CHANGED: Platform-Import für das Plattform-Forwarding (calendar.py laden)
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -28,6 +30,10 @@ from .const import CONF_ADDON_URL, CONF_API_TOKEN, DOMAIN
 log = logging.getLogger(__name__)
 
 SCAN_INTERVAL = timedelta(minutes=5)
+
+# CHANGED: Plattform-Liste für Forwarding/Unload — ohne Forwarding lädt HA
+# calendar.py nie (dort liegt die Entity-Registrierung, REQ-019-Listener).
+PLATFORMS: list[Platform] = [Platform.CALENDAR]
 
 
 async def async_setup_entry(
@@ -73,6 +79,19 @@ async def async_setup_entry(
         pass
 
     hass.services.async_register(DOMAIN, "sync", lambda call: None)
+
+    # CHANGED: Plattform-Forwarding ergänzt — ohne diesen Aufruf lädt HA
+    # calendar.py nie (dort liegt die Entity-Registrierung, REQ-019-Listener).
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Entry entladen: Plattform abkoppeln, HTTP-Client schließen."""
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok:
+        data = hass.data[DOMAIN].pop(entry.entry_id)
+        await data["client"].aclose()
+    return unload_ok
 
 
 class ProtonCalendarEntity(CalendarEntity):
