@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.18 (2026-12-27)
+
+- Merge pull request #6 from foxcris/fix/live-findings-event-and-names
+
+
 ## 0.1.17 (2026-12-27)
 
 - Merge pull request #5 from foxcris/fix/hacs-platform-forwarding
