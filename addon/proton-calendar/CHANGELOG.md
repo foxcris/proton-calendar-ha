@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.16 (2026-12-27)
+
+- Merge pull request #4 from foxcris/feat/hacs-release-automation
+
+
 ## 0.1.15 (2026-12-27)
 
 - Merge pull request #3 from foxcris/feat/dynamic-calendar-entities
