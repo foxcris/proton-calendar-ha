@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.15 (2026-12-27)
+
+- Merge pull request #3 from foxcris/feat/dynamic-calendar-entities
+
+
 ## 0.1.14 (2026-12-27)
 
 - Merge pull request #2 from foxcris/fix/ci-pytest-asyncio
