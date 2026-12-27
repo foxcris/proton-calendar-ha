@@ -129,6 +129,12 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
   (REQ-019) — neue/entfernte Proton-Kalender werden automatisch
   nachgezogen (Coordinator-Listener), kein manueller Reload mehr nötig;
   56 Unit-Tests grün. Live-Verifikation in HA ausstehend.
+- **Custom-Component (0.1.3, 2026-12-27)**: Plattform-Forwarding
+  (REQ-021) — Component-Setup leitet jetzt an `calendar.py` weiter
+  (ohne Forwarding lud HA die Plattform nie → keine Entities trotz
+  laufendem Coordinator); `async_unload_entry` + `services.yaml`
+  ergänzt; 58 Unit-Tests grün. Live-Verifikation nach HACS-Update +
+  HA-Neustart ausstehend.
 
 ## Offene Punkte
 
