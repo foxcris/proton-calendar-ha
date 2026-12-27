@@ -319,6 +319,13 @@ class ProtonCalendarClient:
             )
             if 200 <= resp.status_code < 300:
                 return resp.json()
+            # CHANGED: Session abgelaufen (401) → einmal Cookie-Refresh
+            # (rotiert die Cookies in-place) und den Request wiederholen.
+            # Ohne dieses Retry lief der Sync nach ~1 h Session-Lebensdauer
+            # dauerhaft auf 401 bis zum nächsten Add-on-Restart.
+            if resp.status_code == 401 and allow_retry:
+                self._cookie_session.refresh()
+                return self._request(method, path, body, allow_retry=False)
             raise ProtonApiException(
                 f"{method} {path} -> HTTP {resp.status_code}",
                 resp.status_code,

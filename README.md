@@ -155,9 +155,8 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
 2. **Custom-Integration**: Live verifiziert (2026-12-27) — Entities mit echten
    Namen und Terminen; Setup-Registrierung in 0.1.1–0.1.4 behoben
    (Plattform-Forwarding, dynamische Entities, CalendarEvent-Kompatibilität).
-3. **Session-Refresh (Sync-401)**: Die Proton-Session hält nur ~1 h — danach
-   schlägt der stündliche Sync mit 401 fehl bis zum nächsten Add-on-Restart.
-   Analyse/Umsetzung offen.
+3. ~~Session-Refresh (Sync-401)~~: Behoben (REQ-024, 2026-12-27) — bei 401
+   refreshed der Client die Cookie-Session einmalig und wiederholt den Request.
 
 ## Sicherheit
 
