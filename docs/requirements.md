@@ -34,6 +34,7 @@ zugeordneten Test; die Tests referenzieren ihre REQ-ID im Kommentar
 | REQ-016 | Release-Automatisierung | CI-Job bump-addon-version: Patch-Version in config.yaml + CHANGELOG-Eintrag aus Commit-Subjects. Verifikation über die CI-Pipeline. | 2026-12 (CI-Run) |
 | REQ-017 | HA-Add-on-Konformität | Add-on-Struktur und Metadaten entsprechen den offiziellen Vorgaben (repository.yaml, ein Ordner pro Add-on, config.yaml-Schema, run.sh-Vertrag, Dockerfile-Konventionen); geprüft gegen die Quellen in DEC-001. | — |
 | REQ-018 | HACS/Marketplace-Konformität | Integration entspricht den HACS-Vorgaben (hacs.json, README im Root, genau eine Integration unter custom_components/, gültige manifest.json mit domain + version). | — |
+| REQ-020 | HACS-Release-Automatisierung | CI-Job `release-hacs`: auf master nach grünen Tests Tag `v<manifest.version>` + GitHub-Release anlegen, falls der Tag fehlt (HACS liest die Versionsanzeige aus Releases — ohne Release zeigt es Commit-SHAs). Verifikation über die CI-Pipeline. | — |
 
 ## Bekannte Abweichung
 

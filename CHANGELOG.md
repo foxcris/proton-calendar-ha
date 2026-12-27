@@ -23,6 +23,10 @@ automatisiert von der CI gepflegt.)
   Kalenderliste mit den registrierten Entities ab: neue Kalender
   erscheinen ohne Reload, entfernte Kalender löschen ihre Entity.
   Custom-Component-Version: 0.1.2 (unveröffentlicht)
+- ci(hacs): Automatisches Release der Custom-Component (REQ-020) —
+  CI-Job `release-hacs` legt nach grünen Tests auf master Tag
+  `v<manifest.version>` + GitHub-Release an, falls der Tag fehlt
+  (HACS zeigt sonst nur Commit-SHAs als Version an)
 
 ### Fixed
 
