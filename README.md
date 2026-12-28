@@ -141,6 +141,10 @@ UTF-8-Decode mit `errors='replace'` da Blob2 Binär-Müll enthalten kann.
   feldbasierte Konstruktion (All-Day über date-Werte, Feldfilter).
   (2) Kalendernamen fehlten (Entities zeigten die Calendar-ID) — der
   Client liest den Namen jetzt aus `Members[]`. 64 Unit-Tests grün.
+- **Custom-Component (0.1.5, 2026-12-28)**: Write-Pfad an HA-2026-API
+  angepasst (kwargs statt CalendarEvent; Update/Delete mit
+  Recurrence-Argumenten) — behebt „unknown error" beim Anlegen von
+  Terminen; 71 Unit-Tests grün. Live-Verifikation (Create) ausstehend.
 - **Live verifiziert (2026-12-27, HA 2026.12.3 + Add-on 0.1.16)**: Beide
   Proton-Kalender erscheinen mit echten Namen („My calendar",
   „Zweiter Kalender"), verfügbar und mit Termine (6 Events, Klartext,

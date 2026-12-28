@@ -60,6 +60,10 @@ class _FakeCoordinator:
         self.data = data
         self.hass = hass if hass is not None else _FakeHass()
         self.listeners = []
+        self.refreshes = 0
+
+    async def async_request_refresh(self):
+        self.refreshes += 1
 
     def async_add_listener(self, callback):
         self.listeners.append(callback)
@@ -376,3 +380,117 @@ async def test_to_calendar_event_filters_unknown_fields(ha_stubs):
         assert not hasattr(ev, "rrule")
     finally:
         monkey.undo()
+
+
+class _FakeResponse:
+    """Minimaler httpx-Response-Ersatz für die Write-Pfad-Tests."""
+
+    def __init__(self, status=200, payload=None):
+        self.status = status
+        self._payload = payload or {}
+
+    def raise_for_status(self):
+        if self.status >= 400:
+            raise AssertionError(f"HTTP {self.status}")
+
+    def json(self):
+        return self._payload
+
+
+class _FakeClient:
+    """Fängt POST/DELETE-Calls der Write-Methoden ein."""
+
+    def __init__(self):
+        self.posts = []
+        self.deletes = []
+
+    async def post(self, path, json=None):
+        self.posts.append({"path": path, "payload": json})
+        return _FakeResponse(200, {"local_id": "local-1"})
+
+    async def delete(self, path):
+        self.deletes.append({"path": path})
+        return _FakeResponse(200)
+
+
+async def test_create_event_with_kwargs(ha_stubs):
+    """REQ-025: async_create_event nimmt RFC-5545-kwargs (HA-2026-API)."""
+    import datetime as dtm
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    client = _FakeClient()
+    entity = ProtonCalendarEntity(
+        _FakeCoordinator([]), client, {"calendar_id": "c1", "name": "X"}, []
+    )
+    await entity.async_create_event(
+        summary="Testtermin",
+        dtstart=dtm.datetime(2026, 12, 28, 10, 0, tzinfo=dtm.timezone.utc),
+        dtend=dtm.datetime(2026, 12, 28, 11, 0, tzinfo=dtm.timezone.utc),
+        description="Beschreibung",
+        location="Wohnzimmer",
+    )
+    assert len(client.posts) == 1
+    payload = client.posts[0]["payload"]
+    assert payload["title"] == "Testtermin"
+    assert payload["description"] == "Beschreibung"
+    assert payload["location"] == "Wohnzimmer"
+    assert payload["all_day"] is False
+    assert payload["start_ms"] == 1798452000000  # 2026-12-28T10:00Z
+    assert payload["end_ms"] == 1798455600000  # 2026-12-28T11:00Z
+    assert payload["recurrence_rule"] is None
+
+
+async def test_create_event_all_day(ha_stubs):
+    """REQ-025: date-dtstart → all_day=True, Mitternacht UTC."""
+    import datetime as dtm
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    client = _FakeClient()
+    entity = ProtonCalendarEntity(
+        _FakeCoordinator([]), client, {"calendar_id": "c1", "name": "X"}, []
+    )
+    await entity.async_create_event(
+        summary="Ganztag",
+        dtstart=dtm.date(2026, 12, 28),
+        dtend=dtm.date(2026, 12, 29),
+    )
+    payload = client.posts[0]["payload"]
+    assert payload["all_day"] is True
+    assert payload["start_ms"] == 1798416000000  # 2026-12-28T00:00Z
+    assert payload["end_ms"] == 1798502400000  # 2026-12-29T00:00Z
+
+
+async def test_update_event_deletes_then_creates(ha_stubs):
+    """REQ-025: async_update_event (dict) → DELETE + POST."""
+    import datetime as dtm
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    client = _FakeClient()
+    entity = ProtonCalendarEntity(
+        _FakeCoordinator([]), client, {"calendar_id": "c1", "name": "X"}, []
+    )
+    await entity.async_update_event(
+        "event-uid-1",
+        {
+            "summary": "Geändert",
+            "dtstart": dtm.datetime(2026, 12, 28, 12, 0, tzinfo=dtm.timezone.utc),
+            "dtend": dtm.datetime(2026, 12, 28, 13, 0, tzinfo=dtm.timezone.utc),
+        },
+        recurrence_id=None,
+        recurrence_range="THIS",
+    )
+    assert [d["path"] for d in client.deletes] == ["/api/events/event-uid-1"]
+    assert len(client.posts) == 1
+    assert client.posts[0]["payload"]["title"] == "Geändert"
+
+
+async def test_delete_event_accepts_recurrence_kwargs(ha_stubs):
+    """REQ-025: async_delete_event akzeptiert Recurrence-Argumente."""
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    client = _FakeClient()
+    entity = ProtonCalendarEntity(
+        _FakeCoordinator([]), client, {"calendar_id": "c1", "name": "X"}, []
+    )
+    await entity.async_delete_event("event-uid-2", recurrence_id="rec-1", recurrence_range="THIS")
+    assert [d["path"] for d in client.deletes] == ["/api/events/event-uid-2"]
