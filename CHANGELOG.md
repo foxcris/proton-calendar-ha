@@ -30,6 +30,13 @@ automatisiert von der CI gepflegt.)
 
 ### Fixed
 
+- fix(hacs): Write-API-Kompatibilität mit HA 2026.12 (REQ-025) —
+  `async_create_event` nimmt RFC-5545-Felder als kwargs (HA ruft mit
+  dtstart/dtend/summary auf; vorher CalendarEvent-Objekt → TypeError
+  → „unknown error" beim Anlegen im Calendar Card Pro);
+  `async_update_event` nimmt jetzt uid + event-dict (+ Recurrence-Args),
+  `async_delete_event` akzeptiert Recurrence-Argumente.
+  Custom-Component-Version: 0.1.5 (unveröffentlicht)
 - fix(addon): Session-Refresh bei 401 (REQ-024) — der Cookie-Auth-Pfad
   im Calendar-Client wirft bei 401 jetzt vorher einmalig einen
   Cookie-Refresh (`/auth/refresh`, rotierte Cookies) und wiederholt

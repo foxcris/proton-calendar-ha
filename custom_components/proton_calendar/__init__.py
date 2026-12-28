@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, time as dt_time, timedelta
 
 import httpx
 # CHANGED: CalendarEntity.Feature does not exist — features come from CalendarEntityFeature
@@ -169,16 +169,29 @@ class ProtonCalendarEntity(CalendarEntity):
 
     # --- CRUD (Calendar Card Pro / HA-Dashboard ruft diese auf) ---
 
-    async def async_create_event(self, event: CalendarEvent) -> None:
-        """Neues Event an das Add-on → Sync zu Proton."""
+    @staticmethod
+    def _to_epoch_ms(value: datetime | date) -> int:
+        """date|datetime → epoch-ms (naive datetimes als HA-Local interpretiert)."""
+        # CHANGED: HA-Write-API liefert dtstart/dtend als date oder datetime
+        if isinstance(value, datetime):
+            dt_ = value if value.tzinfo else dt_util.as_utc(value)
+        else:
+            dt_ = datetime.combine(value, dt_time.min, tzinfo=dt_util.UTC)
+        return int(dt_.timestamp() * 1000)
+
+    async def async_create_event(self, **kwargs) -> None:
+        """Neues Event an das Add-on → Sync zu Proton (RFC-5545-Felder als kwargs)."""
+        # CHANGED: Signatur auf HA-2026-API (kwargs) umgestellt — vorher
+        # CalendarEvent-Objekt, dadurch TypeError → „unknown error" im Frontend.
+        all_day = not isinstance(kwargs["dtstart"], datetime)
         payload = {
-            "title": event.summary,
-            "description": event.description,
-            "location": event.location,
-            "start_ms": int(event.start.timestamp() * 1000),
-            "end_ms": int(event.end.timestamp() * 1000),
-            "all_day": event.all_day,
-            "recurrence_rule": str(event.rrule) if event.rrule else None,
+            "title": kwargs.get("summary"),
+            "description": kwargs.get("description"),
+            "location": kwargs.get("location"),
+            "start_ms": self._to_epoch_ms(kwargs["dtstart"]),
+            "end_ms": self._to_epoch_ms(kwargs["dtend"]),
+            "all_day": all_day,
+            "recurrence_rule": str(kwargs["rrule"]) if kwargs.get("rrule") else None,
         }
         resp = await self._client.post(
             f"/api/calendars/{self._calendar['calendar_id']}/events", json=payload
@@ -187,14 +200,19 @@ class ProtonCalendarEntity(CalendarEntity):
         await self.coordinator.async_request_refresh()
 
     async def async_update_event(
-        self, uid: str, event: CalendarEvent
+        self, uid: str, event: dict, recurrence_id=None, recurrence_range=None
     ) -> None:
         """Update — aktuell über Delete+Create am Add-on (Rekey-Pfad UNSURE)."""
         # UNSURE: serverseitiger Rekey mit Session-Key ist im Client noch nicht
         # freigegeben (see client.py upsert_event) — daher Delete+Create.
+        # CHANGED: event ist ein dict (HA-2026-API), Felder == Create-kwargs.
         await self._client.delete(f"/api/events/{uid}")
-        await self.async_create_event(event)
+        await self.async_create_event(**event)
 
-    async def async_delete_event(self, uid: str) -> None:
+    async def async_delete_event(
+        self, uid: str, recurrence_id=None, recurrence_range=None
+    ) -> None:
+        # CHANGED: Recurrence-Argumente akzeptiert (HA-API); instanzgenaues
+        # Löschen von Serienterminen wird nicht unterstützt → ganzer Termin.
         await self._client.delete(f"/api/events/{uid}")
         await self.coordinator.async_request_refresh()
