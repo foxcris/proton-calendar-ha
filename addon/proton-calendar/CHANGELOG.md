@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.21 (2026-12-28)
+
+- Automatischer Versions-Bump.
+
+
 ## 0.1.20 (2026-12-27)
 
 - Merge pull request #8 from foxcris/fix/session-refresh-401
