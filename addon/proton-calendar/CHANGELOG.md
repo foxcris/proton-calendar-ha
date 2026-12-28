@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22 (2026-12-28)
+
+- Merge pull request #9 from foxcris/fix/write-api-ha-2026
+
+
 ## 0.1.21 (2026-12-28)
 
 - Automatischer Versions-Bump.
