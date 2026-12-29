@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.23 (2026-12-29)
+
+- Merge pull request #10 from foxcris/feat/instant-sync
+
+
 ## 0.1.22 (2026-12-28)
 
 - Merge pull request #9 from foxcris/fix/write-api-ha-2026
