@@ -494,3 +494,52 @@ async def test_delete_event_accepts_recurrence_kwargs(ha_stubs):
     )
     await entity.async_delete_event("event-uid-2", recurrence_id="rec-1", recurrence_range="THIS")
     assert [d["path"] for d in client.deletes] == ["/api/events/event-uid-2"]
+
+
+async def test_create_event_triggers_instant_sync(ha_stubs):
+    """REQ-026: Nach dem Create wird POST /api/sync im Hintergrund gefeuert."""
+    import asyncio as aio
+    import datetime as dtm
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    client = _FakeClient()
+    coordinator = _FakeCoordinator([])
+    entity = ProtonCalendarEntity(
+        coordinator, client, {"calendar_id": "c1", "name": "X"}, []
+    )
+    await entity.async_create_event(
+        summary="Sofort",
+        dtstart=dtm.datetime(2026, 12, 28, 10, 0, tzinfo=dtm.timezone.utc),
+        dtend=dtm.datetime(2026, 12, 28, 11, 0, tzinfo=dtm.timezone.utc),
+    )
+    # Hintergrund-Task abwarten (async_create_task sammelt sie im Fake-hass)
+    await aio.gather(*coordinator.hass.tasks)
+    assert client.posts[0]["path"] == "/api/calendars/c1/events"
+    assert client.posts[-1]["path"] == "/api/sync"
+
+
+async def test_delete_event_triggers_instant_sync(ha_stubs):
+    """REQ-026: Nach dem Delete wird POST /api/sync gefeuert."""
+    import asyncio as aio
+    from custom_components.proton_calendar import ProtonCalendarEntity
+
+    client = _FakeClient()
+    coordinator = _FakeCoordinator([])
+    entity = ProtonCalendarEntity(
+        coordinator, client, {"calendar_id": "c1", "name": "X"}, []
+    )
+    await entity.async_delete_event("event-uid-9")
+    await aio.gather(*coordinator.hass.tasks)
+    assert [d["path"] for d in client.deletes] == ["/api/events/event-uid-9"]
+    assert [p["path"] for p in client.posts] == ["/api/sync"]
+
+
+async def test_sync_service_is_no_longer_noop(ha_stubs):
+    """REQ-026: Regression — der sync-Service postet /api/sync (kein Stub mehr)."""
+    import inspect
+
+    from custom_components.proton_calendar import async_setup_entry
+
+    src = inspect.getsource(async_setup_entry)
+    assert "/api/sync" in src
+    assert "lambda call: None" not in src

@@ -9,6 +9,12 @@ automatisiert von der CI gepflegt.)
 
 ### Added
 
+- feat(hacs): Sofort-Sync (REQ-026) — nach Create/Delete feuert die
+  Entity `POST /api/sync` ans Add-on (Upload in Sekunden statt bis zu
+  1 h); der HA-Service `proton_calendar.sync` ist kein No-op mehr und
+  triggert denselben Sync. Custom-Component-Version: 0.1.6
+  (unveröffentlicht)
+
 - Retroaktive Anforderungsdokumentation (`docs/requirements.md`,
   REQ-001 bis REQ-018) inkl. Meta-Test zur Abdeckung
 - Architektur-, Datenschutz-, Projekt-Fakten- und

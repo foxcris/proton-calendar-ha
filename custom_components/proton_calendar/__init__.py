@@ -73,13 +73,21 @@ async def async_setup_entry(
         "coordinator": coordinator,
     }
 
-    # Service-Handler für Event-Änderungen (create/update/delete) registrieren
-    async def handle_create(call) -> None:
-        """calendar.create_event → an Add-on durchreichen."""
-        # Wird über die Entity-Methoden abgedeckt (siehe calendar.py)
-        pass
+    # CHANGED: sync-Service implementiert (war No-op-Stub, REQ-026) — stößt
+    # bei allen Entries POST /api/sync am Add-on an (sofortige Synchronisation
+    # statt Wartezeit bis zum nächsten stündlichen Sync-Lauf).
+    async def handle_sync(call) -> None:
+        for data in hass.data.get(DOMAIN, {}).values():
+            client = data.get("client")
+            if client is None:
+                continue
+            try:
+                resp = await client.post("/api/sync")
+                resp.raise_for_status()
+            except httpx.HTTPError as e:
+                log.warning("Sofort-Sync fehlgeschlagen: %s", e)
 
-    hass.services.async_register(DOMAIN, "sync", lambda call: None)
+    hass.services.async_register(DOMAIN, "sync", handle_sync)
 
     # CHANGED: Plattform-Forwarding ergänzt — ohne diesen Aufruf lädt HA
     # calendar.py nie (dort liegt die Entity-Registrierung, REQ-019-Listener).
@@ -179,6 +187,14 @@ class ProtonCalendarEntity(CalendarEntity):
             dt_ = datetime.combine(value, dt_time.min, tzinfo=dt_util.UTC)
         return int(dt_.timestamp() * 1000)
 
+    async def _trigger_addon_sync(self) -> None:
+        """Sofort-Sync: Add-on-Sync im Hintergrund anstoßen (REQ-026)."""
+        try:
+            resp = await self._client.post("/api/sync")
+            resp.raise_for_status()
+        except httpx.HTTPError as e:
+            log.warning("Sofort-Sync fehlgeschlagen: %s", e)
+
     async def async_create_event(self, **kwargs) -> None:
         """Neues Event an das Add-on → Sync zu Proton (RFC-5545-Felder als kwargs)."""
         # CHANGED: Signatur auf HA-2026-API (kwargs) umgestellt — vorher
@@ -197,6 +213,9 @@ class ProtonCalendarEntity(CalendarEntity):
             f"/api/calendars/{self._calendar['calendar_id']}/events", json=payload
         )
         resp.raise_for_status()
+        # CHANGED: Sofort-Sync im Hintergrund anstoßen (REQ-026) — Upload in
+        # Sekunden statt bis zu 1 h nach dem nächsten Sync-Lauf.
+        self.coordinator.hass.async_create_task(self._trigger_addon_sync())
         await self.coordinator.async_request_refresh()
 
     async def async_update_event(
@@ -215,4 +234,6 @@ class ProtonCalendarEntity(CalendarEntity):
         # CHANGED: Recurrence-Argumente akzeptiert (HA-API); instanzgenaues
         # Löschen von Serienterminen wird nicht unterstützt → ganzer Termin.
         await self._client.delete(f"/api/events/{uid}")
+        # CHANGED: Sofort-Sync im Hintergrund anstoßen (REQ-026).
+        self.coordinator.hass.async_create_task(self._trigger_addon_sync())
         await self.coordinator.async_request_refresh()
